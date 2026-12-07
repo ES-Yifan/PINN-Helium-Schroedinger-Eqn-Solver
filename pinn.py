@@ -3,7 +3,7 @@ import torch.nn as nn
 
 from reference_values import *
 from algebra import non_zero_radii, softplus_alphas, laplacian
-from physical_defs import decay_ansatz_u, symmetry_ansatz_psi, rms_loss, H_psi
+from physical_defs import decay_ansatz_u, symmetry_ansatz_psi, H_psi
 
 
 class HeliumPINN(nn.Module):
