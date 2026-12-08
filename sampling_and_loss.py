@@ -42,7 +42,7 @@ def pinn_sample(cfg):
 
 
 
-def rms_loss(psi, Hpsi, E, eps=EPS):
+def rms_loss(psi, Hpsi, E, weights, eps=EPS):
     """Normalise by batch RMS(psi) for scale invariance and zero-division safety at nodes"""
     rms = torch.sqrt(torch.mean(psi**2) + eps)
     residual = (Hpsi - E * psi) / rms
@@ -50,6 +50,13 @@ def rms_loss(psi, Hpsi, E, eps=EPS):
 
     return loss
 
+
+def rayleigh_loss(psi, Hpsi, E, weights, eps=EPS):
+    H_exp = torch.sum(weights * psi * Hpsi) / (torch.sum(weights* psi  ** 2) + eps)
+    residual = H_exp - E
+    loss = F.huber_loss(residual, torch.zeros_like(residual))
+
+    return loss
 
 def ortho_loss(psi0, psi1, weights, eps=EPS):
     psi0_psi1 = torch.sum(weights * psi1 * psi0)

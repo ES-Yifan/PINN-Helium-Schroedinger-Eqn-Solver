@@ -56,7 +56,7 @@ def train_pinn(cfg):
    
         psi, Hpsi = model.psi_and_Hpsi(x)
         
-        loss = cfg.loss_function(psi, Hpsi, model.E)
+        loss = cfg.loss_function(psi, Hpsi, model.E, weights)
 
         if cfg.ortho_psi:
             for prev_model in cfg.ortho_psi:

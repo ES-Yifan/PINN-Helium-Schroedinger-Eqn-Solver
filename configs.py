@@ -44,7 +44,7 @@ class Config:
     burn_in: int = 1000
     n_snaps: int = 6
     thin: int = 25
-    step_size: float = 0.9
+    mc_step_size: float = 0.9
 
     # Misc
     seed: int = 42

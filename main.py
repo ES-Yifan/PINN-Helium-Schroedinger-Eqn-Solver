@@ -6,7 +6,7 @@ from configs import Config, state_cfg
 from pinn import train_pinn
 from visualisation import plot_results
 from verification import sample_after_solution, monte_carlo_energy
-
+import sampling_and_loss
 
 def run_experiment(ortho_hist:dict, cfg=Config()):
     torch.manual_seed(cfg.seed)
@@ -34,4 +34,4 @@ if __name__ == "__main__":
     #run_experiment(ortho_hist, Config(**state_cfg("He", "1", "s", "^1"), steps = 2000))
     #run_experiment(ortho_hist, Config(**state_cfg("He", "2", "s", "^1"), ortho_psi = ortho_hist[("He", "s", "^1")], steps = 2000))
     #run_experiment(ortho_hist, Config(**state_cfg("He", "2", "p", "^1"), steps = 2000))
-    run_experiment(ortho_hist, Config(**state_cfg("He", "3", "d", "^3"), steps = 2000))
+    run_experiment(ortho_hist, Config(**state_cfg("He", "4", "f", "^3"), steps = 2000))
