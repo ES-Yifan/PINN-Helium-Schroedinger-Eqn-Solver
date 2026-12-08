@@ -2,8 +2,3 @@ __pychache.venv/
 
 __pycache__/
 
-*.pth
-
-*.pt
-
-.DS_Store

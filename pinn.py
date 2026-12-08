@@ -2,15 +2,17 @@ import torch
 import torch.nn as nn
 
 from reference_values import *
-from algebra import non_zero_radii, softplus_alphas, laplacian
-from physical_defs import decay_ansatz_u, symmetry_ansatz_psi, H_psi
-
+from algebra import non_zero_radii, softplus_alphas, laplacian, vec_pos
+from physics import decay_ansatz, symmetry_ansatz, H_psi
+from sampling_and_loss import pinn_sample
 
 class HeliumPINN(nn.Module):
 
     def __init__(self, cfg):
-        super().__init__()
+        super().__init__()    
         self.symmetry = cfg.symmetry
+        self.Z = cfg.Z
+        self.L = cfg.L
 
         # Bounded Tanh MLP learns nuclear cusps, screening, and singlet/triplet correlation
         self.net = nn.Sequential(
@@ -18,44 +20,27 @@ class HeliumPINN(nn.Module):
             nn.Tanh(),
             nn.Linear(cfg.hidden_dim, cfg.hidden_dim),
             nn.Tanh(),
-            nn.Linear(cfg.hidden_dim, 1),
+            nn.Linear(cfg.hidden_dim, 2),
         )
 
         self.raw_alpha1 = nn.Parameter(torch.tensor(cfg.init_raw_alpha1))  
         self.raw_delta_alpha = nn.Parameter(torch.tensor(cfg.init_raw_delta_alpha))
-        self.E = nn.Parameter(torch.tensor(cfg.init_E))
-        
+        self.E = nn.Parameter(torch.tensor(cfg.init_E))        
     
     @property
     def alphas(self):
         return softplus_alphas(self.raw_alpha1, self.raw_delta_alpha)
 
     def forward(self, x):
-        ansatz_u = decay_ansatz_u(self.alphas, self.net)
-        psi = symmetry_ansatz_psi(ansatz_u, self.symmetry, *non_zero_radii(x))
+        ansatz_u = decay_ansatz(self.alphas, self.net)
+        psi = symmetry_ansatz(ansatz_u, self.symmetry, self.L, *vec_pos(x), *non_zero_radii(x))
         return psi
 
+    def psi_and_Hpsi(self, x):
+        x = x.detach().requires_grad_(True)
+        psi = self(x)
+        return psi, H_psi(self.Z, psi, laplacian(psi,x), *non_zero_radii(x))
 
-
-def sample_collocation(cfg):
-    """Sample 6D collocation points"""
-    coords = []
-    for _ in range(2):
-        r = cfg.sample_distribution.sample((cfg.batch_size,1)).to(cfg.device)
-        direction = torch.randn(cfg.batch_size, 3, device=cfg.device)
-        direction = direction / (torch.linalg.norm(direction, dim=-1, keepdim=True) + EPS)
-        coords.append(r * direction)
-    return torch.cat(coords, dim=-1)
-
-
-def psi_and_Hpsi(model, x):
-    """Compute psi and H*psi"""
-    x = x.detach().requires_grad_(True)
-    psi = model(x)
-
-    lap_psi = laplacian(psi,x)
-
-    return psi, H_psi(psi, lap_psi, *non_zero_radii(x))
 
 def train_pinn(cfg):
     """Train with RMS-normalized Huber PDE residual to handle the nodal surface safely."""
@@ -64,12 +49,19 @@ def train_pinn(cfg):
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=cfg.steps)
     energy_hist = []
 
-    for step in range(cfg.steps):
+    for step in range(cfg.steps+1):
         optimizer.zero_grad()
 
-        x = sample_collocation(cfg)
+        x, weights = pinn_sample(cfg)
+   
+        psi, Hpsi = model.psi_and_Hpsi(x)
+        
+        loss = cfg.loss_function(psi, Hpsi, model.E)
 
-        loss = cfg.loss_function(*psi_and_Hpsi(model, x), model.E)
+        if cfg.ortho_psi:
+            for prev_model in cfg.ortho_psi:
+                with torch.no_grad():
+                    loss = loss + cfg.ortho_loss_function(prev_model(x), psi, weights)*cfg.ortho_punishment
 
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
@@ -77,11 +69,10 @@ def train_pinn(cfg):
         scheduler.step()
 
         energy_hist.append(model.E.item())
-        if step % 500 == 0:
-            a1, a2 = model.alphas
+        if step % 100 == 0:
             print(
-                f"Step {step:4d} | Norm Residual: {loss.item():.6f} | "
-                f"E: {model.E.item():.6f} Ha | alpha1: {a1.item():.2f}, alpha2: {a2.item():.2f}"
+                f"Step {step:4d} | Residual: {loss.item():.6f} | "
+                f"E: {model.E.item():.6f} Ha | E - E_exact: {model.E.item()-cfg.exact_energy:.6f}"
             )
 
     return model, energy_hist
