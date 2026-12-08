@@ -9,7 +9,7 @@ def sample_after_solution(model, cfg):
     x_snaps, clouds, radial_pairs = [], [], []
 
     for step in range(cfg.burn_in + cfg.n_snaps * cfg.thin):
-        x_prop = x + cfg.step_size * torch.randn_like(x)
+        x_prop = x + cfg.mc_step_size * torch.randn_like(x)
         log_p_prop = 2.0 * torch.log(torch.abs(model(x_prop)) + 1e-12)
         accept = torch.log(torch.rand_like(log_p)) < (log_p_prop - log_p)
         x = torch.where(accept.unsqueeze(-1), x_prop, x)
@@ -29,6 +29,6 @@ def sample_after_solution(model, cfg):
 def monte_carlo_energy(model, x_mc):
     """Evaluate Monte Carlo expectation value <E> away from float32 near-zero nodes"""
     psi_mc, H_psi_mc = model.psi_and_Hpsi(x_mc)
-    mask = torch.abs(psi_mc) > 1e-6
+    mask = torch.abs(psi_mc) > 1e-5
     E_mc = (H_psi_mc[mask] / psi_mc[mask]).detach().mean().item()
     return E_mc

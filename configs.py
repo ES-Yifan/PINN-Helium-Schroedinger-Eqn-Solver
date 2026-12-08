@@ -26,7 +26,7 @@ class Config:
     
     # Sampling
     batch_size: int = 1024
-    core_prob: float = 0.6
+    core_prob: float = 0.5
     radial_distribution: torch.distributions.Distribution | None = None
 
     # Physics
@@ -41,7 +41,7 @@ class Config:
 
     # Monte Carlo Sampling
     n_walkers: int = 4000
-    burn_in: int = 500
+    burn_in: int = 1000
     n_snaps: int = 6
     thin: int = 25
     step_size: float = 0.9

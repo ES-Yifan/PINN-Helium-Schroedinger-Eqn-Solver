@@ -5,9 +5,9 @@ import torch.distributions as D
 
 class AdaptiveGamma(D.MixtureSameFamily):
     """Dual-scale Gamma mixture adapting to nuclear charge Z and shell n."""
-    def __init__(self, Z, principle_n, core_prob = 0.6, shape = 3.0, device: torch.device | None = None):
+    def __init__(self, Z, principle_n, core_prob, shape = 3.0, device: torch.device | None = None):
         beta_c = 1.5 * Z
-        beta_h = 0.5 * (Z - 1.0) / principle_n + 0.35
+        beta_h = max(0.5 * (Z - 1.0) / principle_n, 0.15)
 
         dtype = torch.get_default_dtype()
         mix = D.Categorical(
