@@ -34,4 +34,4 @@ if __name__ == "__main__":
     #run_experiment(ortho_hist, Config(**state_cfg("He", "1", "s", "^1"), steps = 2000))
     #run_experiment(ortho_hist, Config(**state_cfg("He", "2", "s", "^1"), ortho_psi = ortho_hist[("He", "s", "^1")], steps = 2000))
     #run_experiment(ortho_hist, Config(**state_cfg("He", "2", "p", "^1"), steps = 2000))
-    run_experiment(ortho_hist, Config(**state_cfg("He", "3", "d", "^1"), steps = 2000))
+    run_experiment(ortho_hist, Config(**state_cfg("He", "3", "d", "^3"), steps = 2000))

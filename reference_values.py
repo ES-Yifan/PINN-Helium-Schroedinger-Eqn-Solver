@@ -1,4 +1,4 @@
-EPS = 1e-10 #introduce eps to prevent zero-division
+EPS = 1e-12 #introduce eps to prevent zero-division
 
 
 

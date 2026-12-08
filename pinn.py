@@ -61,7 +61,8 @@ def train_pinn(cfg):
         if cfg.ortho_psi:
             for prev_model in cfg.ortho_psi:
                 with torch.no_grad():
-                    loss = loss + cfg.ortho_loss_function(prev_model(x), psi, weights)*cfg.ortho_punishment
+                    psi0 = prev_model(x)
+                loss = loss + cfg.ortho_loss_function(psi0, psi, weights)*cfg.ortho_punishment
 
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
