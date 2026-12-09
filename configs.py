@@ -30,13 +30,7 @@ class Config:
     radial_distribution: torch.distributions.Distribution | None = None
 
     # Physics
-    Z: float = 2.0
-    L: int = 0
-    principle_n: int = 1
-    state_name: str | None = None
-    ortho_series: tuple[str, ...] | None = None
-    symmetry: int = 1 #+1: singlet; -1: triplet
-    exact_energy: float | None = None
+    state_cfg: tuple[str|float, ...] = ("H", "1", "s", "^1")
     ortho_psi: tuple[torch.nn.Module, ...] = tuple()
 
     # Monte Carlo Sampling
@@ -50,41 +44,54 @@ class Config:
     seed: int = 42
 
     def __post_init__(self):
-        min_n = 2 if (self.L == 0 and self.symmetry == -1) else self.L + 1
+        self.__dict__.update(convert_state_cfg(*self.state_cfg))
 
-        #verify the validity of the state and if enough ortho_psi are given.
-        if self.principle_n < min_n:
-            raise ValueError(
-                f"Invalid state: n={self.principle_n}, L={self.L}, symmetry={self.symmetry} "
-                f"(minimum allowed n is {min_n})"
-            )
-
-        required_ortho = self.principle_n - min_n
-        if len(self.ortho_psi) < required_ortho:
-            raise ValueError(
-                f"State {self.state_name} requires at least {required_ortho} orthogonal "
-                f"lower-lying state(s), but got {len(self.ortho_psi)}."
-            )
+        #verify the validity of the state.
+        if self.required_ortho < 0:
+            raise ValueError(f"Invalid state: n={self.principle_n}, L={self.L}, symmetry={self.symmetry}")
 
         #initialise the distribution
         if self.radial_distribution is None:
             dist = sampling_and_loss.AdaptiveGamma(self.Z, self.principle_n, self.core_prob, device=self.device)
             object.__setattr__(self, "radial_distribution", dist)
 
-def state_cfg(nucleus:str, shell:str, orbit:str, multiplet:str) -> dict:
-    name = fr"\text{{{nucleus}}}\,1s{shell}{orbit}\,{multiplet}{orbit.upper()}".replace("1s1s","1s^2")
+
+def convert_state_cfg(Z: float|str, n: int|str, L: int|str, symm: int|str) -> dict:
+    """Convert basic quantum values to dictionary, along with other derived quantites, so that it can be written into Config"""
+
+    #convert short hand state names (if any) to quantum numbers
+    def resolve(value, name_dict):
+        if isinstance(value, str):
+            rev_dict = {v: k for k, v in name_dict.items()}
+            return rev_dict[value]
+        return value
+    Z = resolve(Z, NUCLEI)
+    n = resolve(n, SHELLS)
+    L = resolve(L, ORBITS)
+    symm = resolve(symm, MULTIPLETS)
+
+    #construct a LaTeX name for displaying
+    match Z:
+        case 1: charge_name = "^{-}"
+        case 2: charge_name = ""
+        case _: charge_name = f"^{{{Z-2}+}}"
+
+    name = (fr"\text{{{NUCLEI[Z]}}}{charge_name}\,1s{SHELLS[n]}"
+            fr"{ORBITS[L]}\,{MULTIPLETS[symm]}{ORBITS[L].upper()}").replace("1s1s","1s^2")\
+
+    #determine degeneracy and the number of known required orthogonal states
+    min_n = 2 if (L == 0 and symm == -1) else L + 1
+    required_ortho = n - min_n
 
     try:
-        dict_energy = EXACT_ENERGIES[nucleus][shell][orbit][multiplet]
+        dict_energy = EXACT_ENERGIES[NUCLEI[Z]][SHELLS[n]][ORBITS[L]][MULTIPLETS[symm]]
     except KeyError:
-        dict_energy = dict()
+        dict_energy = None
 
-    return (
-        NUCLEI[nucleus]
-        | MULTIPLETS[multiplet]
-        | SHELLS[shell]
-        | ORBITS[orbit]
-        | dict_energy
-        | dict(state_name=name, ortho_series = (nucleus, orbit, multiplet))
-         )
-
+    return dict(Z = Z, 
+                principle_n = n, 
+                L = L, 
+                symmetry = symm,
+                state_name = name, 
+                exact_energy = dict_energy, 
+                required_ortho = required_ortho)

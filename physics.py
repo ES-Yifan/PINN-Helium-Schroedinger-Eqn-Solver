@@ -21,7 +21,6 @@ def symmetry_ansatz(ansatz, symmetry, L, pos1, pos2, r1, r2, r12):
     compute L!=0 states"""
     phi12 = ansatz(r1, r2, r12)
     phi21 = ansatz(r2, r1, r12)
-
     psi = solid_R_L(L, pos1) * phi12 + symmetry * solid_R_L(L, pos2) * phi21
     return psi
 
@@ -29,7 +28,5 @@ def symmetry_ansatz(ansatz, symmetry, L, pos1, pos2, r1, r2, r12):
 def H_psi(Z, psi, lap_psi, r1, r2, r12):
     """Hamiltonian of a Helium-like atom"""
     V = -Z / r1 - Z / r2 + 1.0 / r12
-
     Hpsi = -0.5 * lap_psi + V * psi
-
     return Hpsi

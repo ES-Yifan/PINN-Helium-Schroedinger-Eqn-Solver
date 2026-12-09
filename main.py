@@ -2,13 +2,15 @@ import torch
 import copy
 
 from reference_values import *
-from configs import Config, state_cfg
+from configs import Config, convert_state_cfg
 from pinn import train_pinn
 from visualisation import plot_results
 from verification import sample_after_solution, monte_carlo_energy
 import sampling_and_loss
 
-def run_experiment(ortho_hist:dict, cfg=Config()):
+def run_experiment(cfg=Config()):
+    """Basic framework of the training/verification/visualisation process"""
+    torch.set_default_dtype(torch.float64)
     torch.manual_seed(cfg.seed)
     print(f"\nNow training for state {cfg.state_name}, Exact_energy = {cfg.exact_energy}")
     model, energy_hist = train_pinn(cfg)
@@ -22,16 +24,36 @@ def run_experiment(ortho_hist:dict, cfg=Config()):
     plot_results(electrons, radial_pairs, energy_hist, cfg, {"PINN Energy": model.E.item(),
                                                              "Exact Energy":cfg.exact_energy, 
                                                              r"$\langle E \rangle_{mc}$":E_mc})
+    return copy.deepcopy(model.requires_grad_(False))
 
-    if cfg.ortho_series not in ortho_hist.keys():
-        ortho_hist[cfg.ortho_series] = tuple()
-    ortho_hist[cfg.ortho_series] += (copy.deepcopy(model.requires_grad_(False)),)
+def recursive_run(state_cfg, **config_paras):
+    """Recursively run the experiment and automatically find the necessary lower-lying orthogonal states (if any) before training for the desired state"""
+    ortho_hist = []
+
+    def recursion(current_cfg):
+        cfg_dict = convert_state_cfg(*current_cfg)
+        if cfg_dict["required_ortho"] > len(ortho_hist):
+            prev_cfg = list(current_cfg)
+            prev_cfg[1] = cfg_dict["principle_n"] - 1
+            recursion(tuple(prev_cfg))
+
+        cfg = Config(
+            state_cfg=tuple(current_cfg),
+            ortho_psi=tuple(ortho_hist),
+            **config_paras,
+        )
+        model = run_experiment(cfg)
+        ortho_hist.append(model)
+        return model
+
+    return recursion(tuple(state_cfg))
 
 if __name__ == "__main__":
 
     ortho_hist = {}
 
     #run_experiment(ortho_hist, Config(**state_cfg("He", "1", "s", "^1"), steps = 2000))
-    #run_experiment(ortho_hist, Config(**state_cfg("He", "2", "s", "^1"), ortho_psi = ortho_hist[("He", "s", "^1")], steps = 2000))
     #run_experiment(ortho_hist, Config(**state_cfg("He", "2", "p", "^1"), steps = 2000))
-    run_experiment(ortho_hist, Config(**state_cfg("He", "4", "f", "^3"), steps = 2000))
+    #run_experiment(ortho_hist, Config(**state_cfg("He", "3", "d", "^3"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
+    #run_experiment(ortho_hist, Config(**state_cfg("He", "2", "s", "^1"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
+    recursive_run(state_cfg = ("He", "2", "s", "^1"), steps = 1200, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5)
