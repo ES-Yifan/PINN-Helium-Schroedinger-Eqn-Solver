@@ -25,14 +25,18 @@ def softplus_alphas(raw_alpha1, raw_delta):
     return alpha1, alpha2
 
 
-def laplacian(psi, x, create_graph=True):
+def grad2_and_lap(psi, x, skip_lap = False, create_graph=True):
     grad_psi = torch.autograd.grad(psi.sum(), x, create_graph=True)[0]
     lap_psi = torch.zeros_like(psi)
-    for k in range(6):
-        lap_psi = lap_psi + torch.autograd.grad(
-            grad_psi[:, k].sum(), x, create_graph=create_graph, retain_graph=(create_graph or k < 5)
-        )[0][:, k]
-    return lap_psi
+    grad2_psi = grad_psi.pow(2).sum(dim=-1)
+
+    if not skip_lap:
+        for k in range(6):
+            lap_psi = lap_psi + torch.autograd.grad(
+                grad_psi[:, k].sum(), x, create_graph=create_graph, retain_graph=(create_graph or k < 5)
+            )[0][:, k]
+
+    return grad2_psi, lap_psi
 
 
 def solid_R_L(L, pos):

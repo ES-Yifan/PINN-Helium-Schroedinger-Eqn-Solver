@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
+from reference_values import obtain_exact_energy, NUCLEI, SHELLS, ORBITS, MULTIPLETS
 
 def plot_results(electrons, radial_pairs, energy_hist, cfg, references:dict[str, float]):
     """Visualize 3D 1s2s cloud, (r1, r2) nodal line, and triplet energy convergence."""
@@ -49,3 +50,25 @@ def plot_results(electrons, radial_pairs, energy_hist, cfg, references:dict[str,
 
     plt.tight_layout()
     plt.show()
+
+
+def print_log(step, loss, E, cfg):
+    E_exact = obtain_exact_energy(cfg)
+    print(
+    f"Step {step:4d} | Loss: {loss: 7f} | "
+    f"E: {E:.6f} Ha | E_err: {((E-E_exact) if E_exact
+                                            else float("nan")) : 6f}")
+
+
+def latex_status_name(Z, n, L, symm):
+    """construct a LaTeX name for displaying."""
+    match Z:
+        case 1: charge_name = "^-"
+        case 2: charge_name = ""
+        case 3: charge_name = "^+"
+        case _: charge_name = f"^{{{Z-2}+}}"
+
+    name = (fr"\text{{{NUCLEI[Z]}}}{charge_name}\,1s{SHELLS[n]}"
+            fr"{ORBITS[L]}\,{MULTIPLETS[symm]}{ORBITS[L].upper()}").replace("1s1s","1s^2")
+
+    return name

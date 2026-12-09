@@ -1,7 +1,7 @@
 import torch
 import copy
 
-from reference_values import *
+from reference_values import obtain_exact_energy
 from configs import Config, convert_state_cfg
 from pinn import train_pinn
 from visualisation import plot_results
@@ -14,17 +14,17 @@ def run_experiment(cfg : Config | None = None):
     """Basic framework of the training/verification/visualisation process"""
     cfg = cfg or Config()
     torch.manual_seed(cfg.seed)
-    print(f"\nNow training for state {cfg.state_name}, Exact_energy = {cfg.exact_energy}")
+    print(f"\nNow training for state {cfg.state_name}, Exact_energy = {obtain_exact_energy(cfg)}. Loss function: {cfg.loss_function.__name__}")
     model, energy_hist = train_pinn(cfg)
     with torch.no_grad():
         x_mc, electrons, radial_pairs = sample_after_solution(model,cfg)
     E_mc = monte_carlo_energy(model, x_mc)
     a1, a2 = model.alphas
-    print(f"\nPINN E = {model.E.item():.6f} Ha | MC <E> = {E_mc:.6f} Ha | Exact value = {cfg.exact_energy}")
+    print(f"\nPINN E = {model.E.item():.6f} Ha | MC <E> = {E_mc:.6f} Ha | Exact value = {obtain_exact_energy(cfg)}")
     print(f"Learned decay scales: alpha1 = {a1.item():.3f}, alpha2 = {a2.item():.3f}")
 
     plot_results(electrons, radial_pairs, energy_hist, cfg, {"PINN Energy": model.E.item(),
-                                                             "Exact Energy":cfg.exact_energy, 
+                                                             "Exact Energy":obtain_exact_energy(cfg), 
                                                              r"$\langle E \rangle_{mc}$":E_mc})
     return copy.deepcopy(model.requires_grad_(False))
 
@@ -56,8 +56,9 @@ if __name__ == "__main__":
 
     ortho_hist = {}
 
-    #run_experiment(ortho_hist, Config(**state_cfg("He", "1", "s", "^1"), steps = 2000))
-    #run_experiment(ortho_hist, Config(**state_cfg("He", "2", "p", "^1"), steps = 2000))
-    #run_experiment(ortho_hist, Config(**state_cfg("He", "3", "d", "^3"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
-    #run_experiment(ortho_hist, Config(**state_cfg("He", "2", "s", "^1"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
-    recursive_run(state_cfg = ("He", "3", "d", "^3"), steps = 1000, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5)
+    #run_experiment(Config(state_cfg = ("He", "1", "s", "^1"), steps = 2000))
+    #run_experiment(Config(state_cfg = ("He", "2", "p", "^1"), steps = 2000))
+    #run_experiment(Config(state_cfg = ("He", "3", "d", "^3"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
+    #run_experiment(Config(state_cfg = ("He", "2", "s", "^1"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
+    recursive_run(state_cfg = ("He", "2", "p", "^3"), steps = 1600, loss_function=sampling_and_loss.hybrid_loss, core_prob= 0.5)
+    recursive_run(state_cfg = ("He", "2", "p", "^3"), steps = 1600, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5)

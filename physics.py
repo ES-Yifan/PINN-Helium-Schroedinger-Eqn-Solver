@@ -25,8 +25,18 @@ def symmetry_ansatz(ansatz, symmetry, L, pos1, pos2, r1, r2, r12):
     return psi
 
 
-def H_psi(Z, psi, lap_psi, r1, r2, r12):
+def energy_V(Z, r1, r2, r12):
+    return -Z / r1 - Z / r2 + 1.0 / r12
+
+
+def H_psi(V, psi, grad2_psi = None, lap_psi = None):
     """Hamiltonian of a Helium-like atom"""
-    V = -Z / r1 - Z / r2 + 1.0 / r12
     Hpsi = -0.5 * lap_psi + V * psi
     return Hpsi
+
+
+def psi_H_psi(V, psi, grad2_psi = None, lap_psi = None):
+    T_exp_i = +0.5 * grad2_psi
+    V_exp_i = V * psi ** 2
+    H_exp_i = T_exp_i + V_exp_i
+    return H_exp_i

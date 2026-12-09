@@ -1,10 +1,11 @@
 import torch
 import torch.nn as nn
 
-from reference_values import *
-from algebra import non_zero_radii, softplus_alphas, laplacian, vec_pos
-from physics import decay_ansatz, symmetry_ansatz, H_psi
-from sampling_and_loss import pinn_sample
+from reference_values import EPS
+from algebra import non_zero_radii, softplus_alphas, grad2_and_lap, vec_pos
+from physics import decay_ansatz, symmetry_ansatz, H_psi, psi_H_psi, energy_V
+from sampling_and_loss import pinn_sample, rescale
+from visualisation import print_log
 
 class HeliumPINN(nn.Module):
 
@@ -38,10 +39,13 @@ class HeliumPINN(nn.Module):
         psi = symmetry_ansatz(ansatz_u, self.symmetry, self.L, *vec_pos(x), *non_zero_radii(x))
         return psi
 
-    def psi_and_Hpsi(self, x, create_graph=True):
+    def psi_Hpsi_psiHpsi(self, x, create_graph=True):
         x = x.detach().requires_grad_(True)
         psi = self(x)
-        return psi, H_psi(self.Z, psi, laplacian(psi,x, create_graph=create_graph), *non_zero_radii(x))
+        paras = (energy_V(self.Z, *non_zero_radii(x)),
+                 psi,
+                 *grad2_and_lap(psi,x, create_graph=create_graph))
+        return psi, H_psi(*paras), psi_H_psi(*paras)
 
 def train_pinn(cfg):
     """Train with PDE residual (using the loss function specified in cfg)."""
@@ -61,9 +65,9 @@ def train_pinn(cfg):
 
         x, log_w = pinn_sample(cfg)
    
-        psi, Hpsi = model.psi_and_Hpsi(x)
+        psi, Hpsi, psiHpsi = model.psi_Hpsi_psiHpsi(x)
         
-        loss = cfg.loss_function(psi, Hpsi, model.E, log_w)
+        loss = cfg.loss_function(*rescale(psi, Hpsi, psiHpsi, log_w), model.E)
 
         if cfg.ortho_psi:
             for prev_model in cfg.ortho_psi:
@@ -78,11 +82,7 @@ def train_pinn(cfg):
 
         energy_hist.append(model.E.item())
         if step % 100 == 0:
-            print(
-                f"Step {step:4d} | Loss: {loss.item(): 7f} | "
-                f"E: {model.E.item():.6f} Ha | E_err: {((model.E.item()-cfg.exact_energy) if cfg.exact_energy 
-                                                       else float("nan")) : 6f}"
-            )
+            print_log(step, loss.item(), model.E.item(), cfg)
 
     return model, energy_hist
 

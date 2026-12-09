@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from typing import Callable
 
 import sampling_and_loss
-from reference_values import *
+from reference_values import NUCLEI, SHELLS, ORBITS, MULTIPLETS
+from visualisation import latex_status_name
 
 @dataclass(frozen=True)
 class Config:
@@ -13,9 +14,9 @@ class Config:
     init_E : float = -2.4
     init_raw_alpha1: float = 0.0 
     init_raw_delta_alpha: float  = -0.2
-        # Distinct positive decay rates (alpha2 > alpha1 > 0) prevent psi == 0 collapse
-        # Initial alpha1 ~ 0.9; Initial alpha2 ~ 1.6
-        # E Starts below the He+ ionization threshold (-2.0 Ha) in the bound-state sector
+    # Distinct positive decay rates (alpha2 > alpha1 > 0) prevent psi == 0 collapse
+    # Initial alpha1 ~ 0.9; Initial alpha2 ~ 1.6
+
 
     # Training
     steps: int = 3500
@@ -71,27 +72,15 @@ def convert_state_cfg(Z: float|str, n: int|str, L: int|str, symm: int|str) -> di
     symm = resolve(symm, MULTIPLETS)
 
     #construct a LaTeX name for displaying
-    match Z:
-        case 1: charge_name = "^{-}"
-        case 2: charge_name = ""
-        case _: charge_name = f"^{{{Z-2}+}}"
-
-    name = (fr"\text{{{NUCLEI[Z]}}}{charge_name}\,1s{SHELLS[n]}"
-            fr"{ORBITS[L]}\,{MULTIPLETS[symm]}{ORBITS[L].upper()}").replace("1s1s","1s^2")\
+    name = latex_status_name(Z, n, L, symm)
 
     #determine degeneracy and the number of known required orthogonal states
     min_n = 2 if (L == 0 and symm == -1) else L + 1
     required_ortho = n - min_n
-
-    try:
-        dict_energy = EXACT_ENERGIES[NUCLEI[Z]][SHELLS[n]][ORBITS[L]][MULTIPLETS[symm]]
-    except KeyError:
-        dict_energy = None
 
     return dict(Z = Z, 
                 principle_n = n, 
                 L = L, 
                 symmetry = symm,
                 state_name = name, 
-                exact_energy = dict_energy, 
                 required_ortho = required_ortho)
