@@ -38,6 +38,7 @@ def recursive_run(state_cfg, **config_paras):
         if cfg_dict["required_ortho"] > len(ortho_hist):
             prev_cfg = list(current_cfg)
             prev_cfg[1] = cfg_dict["principle_n"] - 1
+            print(f"Must determine lower states before training {cfg_dict["state_name"]}")
             recursion(tuple(prev_cfg))
 
         cfg = Config(
@@ -59,4 +60,4 @@ if __name__ == "__main__":
     #run_experiment(ortho_hist, Config(**state_cfg("He", "2", "p", "^1"), steps = 2000))
     #run_experiment(ortho_hist, Config(**state_cfg("He", "3", "d", "^3"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
     #run_experiment(ortho_hist, Config(**state_cfg("He", "2", "s", "^1"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
-    recursive_run(state_cfg = ("He", "2", "s", "^1"), steps = 1000, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5)
+    recursive_run(state_cfg = ("He", "3", "d", "^3"), steps = 1000, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5)
