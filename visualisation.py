@@ -21,7 +21,10 @@ def plot_results(electrons, radial_pairs, energy_hist, cfg, references:dict[str,
 
     # 2. Joint radial density P(r1, r2)
     ax2 = fig.add_subplot(132)
-    ax2.hist2d(radial_pairs[:, 0], radial_pairs[:, 1], bins=180, range=[[0, r_max], [0, r_max]], cmap="viridis", density=True)
+    counts, _, _, im = ax2.hist2d(radial_pairs[:, 0], radial_pairs[:, 1], bins=180, range=[[0, r_max], [0, r_max]], cmap="viridis")
+    im.set_clim(0, np.percentile(counts[counts > 0], 96)) #adaptive
+
+
     ax2.plot([0, r_max], [0, r_max], color="cyan", ls="--", lw=1.2, alpha=0.8)
     ax2.set_aspect("equal")
     ax2.set(xlabel=r"$r_1$ (Bohr)", ylabel=r"$r_2$ (Bohr)", title=fr"${cfg.state_name}$ Joint Radial Density $P(r_1, r_2)$")

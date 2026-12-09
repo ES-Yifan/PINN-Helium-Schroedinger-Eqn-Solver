@@ -59,4 +59,4 @@ if __name__ == "__main__":
     #run_experiment(ortho_hist, Config(**state_cfg("He", "2", "p", "^1"), steps = 2000))
     #run_experiment(ortho_hist, Config(**state_cfg("He", "3", "d", "^3"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
     #run_experiment(ortho_hist, Config(**state_cfg("He", "2", "s", "^1"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
-    recursive_run(state_cfg = ("He", "2", "s", "^1"), steps = 1200, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5)
+    recursive_run(state_cfg = ("He", "2", "s", "^1"), steps = 1000, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5)
