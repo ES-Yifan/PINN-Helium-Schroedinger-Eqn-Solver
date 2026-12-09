@@ -8,9 +8,11 @@ from visualisation import plot_results
 from verification import sample_after_solution, monte_carlo_energy
 import sampling_and_loss
 
-def run_experiment(cfg=Config()):
+torch.set_default_dtype(torch.float64)
+
+def run_experiment(cfg : Config | None = None):
     """Basic framework of the training/verification/visualisation process"""
-    torch.set_default_dtype(torch.float64)
+    cfg = cfg or Config()
     torch.manual_seed(cfg.seed)
     print(f"\nNow training for state {cfg.state_name}, Exact_energy = {cfg.exact_energy}")
     model, energy_hist = train_pinn(cfg)
@@ -27,7 +29,8 @@ def run_experiment(cfg=Config()):
     return copy.deepcopy(model.requires_grad_(False))
 
 def recursive_run(state_cfg, **config_paras):
-    """Recursively run the experiment and automatically find the necessary lower-lying orthogonal states (if any) before training for the desired state"""
+    """Recursively run the experiment and automatically find the necessary lower-lying 
+    orthogonal states (if any) before training for the desired state"""
     ortho_hist = []
 
     def recursion(current_cfg):

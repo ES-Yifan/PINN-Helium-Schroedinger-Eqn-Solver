@@ -10,6 +10,8 @@ class AdaptiveGamma(D.MixtureSameFamily):
         beta_h = max(0.5 * (Z - 1.0) / principle_n, 0.15)
 
         dtype = torch.get_default_dtype()
+        device = device or torch.get_default_device()
+
         mix = D.Categorical(
             probs=torch.tensor([core_prob, 1.0 - core_prob], device=device, dtype=dtype)
         )
