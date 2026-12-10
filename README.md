@@ -2,7 +2,7 @@ This is a Physics-Informed Neural Network (PINN) based on PyTorch that trains wa
 
 It works on various states $1snL$ with different atomic numbers ($Z$, `Config.Z`), principle quantum numbers ($n$, `Config.principle_n`), total angular momenta ($L$, `Config.L`), or spin multiplicities ($1$ or $3$, `Config.symmetry` (`=-1` or `=+1`)). Yet, it only supports $L_z = 0$ case.
 
-The PINN `HeliumPINN.E` consists of 3 layers and 3 additional parameters (energy eigenvalue $E$ or `.E` and decay rates $\alpha_1, \alpha_2$ dictated by `.raw_alpha1` `.raw_delta_alpha`), and its output includes `u_NN` and `g`, which construct a exponential correction factor $g e^{u_{NN}})$.
+The PINN `HeliumPINN` consists of 3 layers and 3 additional parameters (energy eigenvalue $E$ or `.E` and decay rates $\alpha_1, \alpha_2$ dictated by `.raw_alpha1` `.raw_delta_alpha`), and its output includes `u_NN` and `g`, which construct a exponential correction factor $g e^{u_{NN}})$.
 
 The ansatz achieves swapping symmetry by adding $\phi(r_1, r_2)$ and $\phi(r_2, r_1)$ together, where $\phi(r_a, r_b)$ is the aforementioned $g  e^{-\alpha_1 r_a - \alpha_2 r_b + u_{NN}}$.
 
