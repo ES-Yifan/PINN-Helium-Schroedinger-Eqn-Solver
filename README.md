@@ -21,7 +21,7 @@ After training, the code will generate a Metropolis-Hastings sample of electron 
 The configuration of an experiment is stored in a `Config` instance. You will provide a `state_cfg` argument in `Config()` to specify the physics conditons. The `state_cfg` argument is a quadruple of (nucleus, principle n, orbit, multiplet).
 You can also toggle other arguments to edit the training method. (refer to `config.py`)
 
-You can run the code simply by using the `recursive_run()` in `main.py`, which has built-in initialisation of `Config` and automatically determines necessary orthogonal states must before training the specifed one. You can customise the configurations by changing its arguments the same way you change those in `Config()`.
+You can run the code simply by using the `recursive_run()` in `main.py`, which has built-in initialisation of `Config` and automatically determines necessary orthogonal states before training the specifed one. You can customise the configurations by changing its arguments the same way you change those in `Config()`.
 
 --------------------------------------------------------------
 
