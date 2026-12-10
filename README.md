@@ -1,6 +1,6 @@
 This is a Physics-Informed Neural Network (PINN) based on PyTorch that trains wavefunction models to solve Schrödinger equation within Helium-like atoms/ions.
 
-It works on various states with different atomic numbers (Z), principle quantum numbers (n), total angualar momenta (L), or spin multiplicities (1 or 3). Yet, it only supports L_z = 0 case.
+It works on various states with different atomic numbers ($Z$, `Config.Z`), principle quantum numbers ($n$, `Config.principle_n`), total angular momenta (L, `Config.L`), or spin multiplicities ($1$ or $3$, `Config.symmetry` (`-1` or `+1`). Yet, it only supports $L_z = 0$ case.
 
 The PINN consists of 3 layers and 3 additional parameters (energy eigenvalue E and decay rates alpha_1, alpha_2), and its output includes u_NN and g, which construct a exponential correction factor g*exp(u_NN).
 
