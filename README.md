@@ -14,4 +14,8 @@ In additon, the code uses ortho_loss to compute higher excited states where ther
 
 --------------------------------------------------------------
 
-You can run the code using the recursive_run() in main.py. You can customise the configurations simply by changing its arguments. The state_cfg argument is a quadruple of (nucleus, principle n, orbit, multiplet).
+After training, the code will generate a Metropolis-Hastings sample of electron cloud, which is used both for Monte-Carlo estimation of expected energy and for the visualisation.
+
+--------------------------------------------------------------
+
+You can run the code simply by using the recursive_run() in main.py. You can customise the configurations simply by changing its arguments. The state_cfg argument is a quadruple of (nucleus, principle n, orbit, multiplet).
