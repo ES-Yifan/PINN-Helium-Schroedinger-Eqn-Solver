@@ -4,7 +4,7 @@ import copy
 from reference_values import obtain_exact_energy
 from configs import Config, convert_state_cfg
 from pinn import train_pinn
-from visualisation import plot_results
+from visualisation import plot_results, state_name
 from verification import sample_after_solution, monte_carlo_energy
 import sampling_and_loss
 
@@ -14,7 +14,7 @@ def run_experiment(cfg : Config | None = None):
     """Basic framework of the training/verification/visualisation process"""
     cfg = cfg or Config()
     torch.manual_seed(cfg.seed)
-    print(f"\nNow training for state {cfg.state_name}, Exact_energy = {obtain_exact_energy(cfg)}. Loss function: {cfg.loss_function.__name__}")
+    print(f"\nNow training for state {state_name(cfg)}, Exact_energy = {obtain_exact_energy(cfg)}. Loss function: {cfg.loss_function.__name__}")
     model, energy_hist = train_pinn(cfg)
     with torch.no_grad():
         x_mc, electrons, radial_pairs = sample_after_solution(model,cfg)
@@ -31,34 +31,33 @@ def run_experiment(cfg : Config | None = None):
 def recursive_run(state_cfg, **config_paras):
     """Recursively run the experiment and automatically find the necessary lower-lying 
     orthogonal states (if any) before training for the desired state"""
-    ortho_hist = []
+    ortho_hist = list(config_paras.pop("ortho_psi", ()))
+    config = lambda cfg_list: Config(state_cfg=tuple(cfg_list),
+                                     ortho_psi=tuple(ortho_hist),
+                                     **config_paras)
 
     def recursion(current_cfg):
-        cfg_dict = convert_state_cfg(*current_cfg)
-        if cfg_dict["required_ortho"] > len(ortho_hist):
-            prev_cfg = list(current_cfg)
-            prev_cfg[1] = cfg_dict["principle_n"] - 1
-            print(f"Must determine lower states before training {cfg_dict["state_name"]}")
-            recursion(tuple(prev_cfg))
+        cfg = config(current_cfg)
 
-        cfg = Config(
-            state_cfg=tuple(current_cfg),
-            ortho_psi=tuple(ortho_hist),
-            **config_paras,
-        )
+        if cfg.required_ortho > len(cfg.ortho_psi):
+            prev_cfg = current_cfg.copy()
+            prev_cfg[1] = cfg.principle_n - 1
+            print(f"Must determine lower states before training {state_name(cfg)}")
+            recursion(prev_cfg)
+
+        cfg = config(current_cfg)
+
         model = run_experiment(cfg)
         ortho_hist.append(model)
         return model
 
-    return recursion(tuple(state_cfg))
+    return recursion(list(state_cfg))
 
 if __name__ == "__main__":
 
-    ortho_hist = {}
 
     #run_experiment(Config(state_cfg = ("He", "1", "s", "^1"), steps = 2000))
     #run_experiment(Config(state_cfg = ("He", "2", "p", "^1"), steps = 2000))
     #run_experiment(Config(state_cfg = ("He", "3", "d", "^3"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
     #run_experiment(Config(state_cfg = ("He", "2", "s", "^1"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
-    recursive_run(state_cfg = ("He", "2", "p", "^3"), steps = 1600, loss_function=sampling_and_loss.hybrid_loss, core_prob= 0.5)
-    recursive_run(state_cfg = ("He", "2", "p", "^3"), steps = 1600, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5)
+    recursive_run(state_cfg = ("He", "4", "d", "^3"), steps = 1600, loss_function=sampling_and_loss.hybrid_loss, core_prob=0.5, save_plot=True)

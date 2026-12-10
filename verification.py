@@ -31,7 +31,7 @@ def monte_carlo_energy(model, x_mc, chunk_size = 2048):
     """Evaluate Monte Carlo expectation value <E> in chunks with a relative node mask."""
     psi_list, Hpsi_list = [], []
     for chunk in torch.split(x_mc, chunk_size):
-        psi_c, Hpsi_c, _ = model.psi_Hpsi_psiHpsi(chunk, create_graph=False)
+        psi_c, Hpsi_c, _, _ = model.system(chunk, log_w = None)
         psi_list.append(psi_c.detach())
         Hpsi_list.append(Hpsi_c.detach())
 
@@ -40,4 +40,3 @@ def monte_carlo_energy(model, x_mc, chunk_size = 2048):
 
     mask = torch.abs(psi_mc) > 1e-5 * torch.abs(psi_mc).max()
     return (H_psi_mc[mask] / psi_mc[mask]).mean().item()
-

@@ -4,7 +4,6 @@ from typing import Callable
 
 import sampling_and_loss
 from reference_values import NUCLEI, SHELLS, ORBITS, MULTIPLETS
-from visualisation import latex_status_name
 
 @dataclass(frozen=True)
 class Config:
@@ -21,9 +20,9 @@ class Config:
     # Training
     steps: int = 3500
     lr: float = 3e-3
-    loss_function: Callable = sampling_and_loss.rms_loss
+    loss_function: Callable = sampling_and_loss.hybrid_loss
     ortho_loss_function: Callable = sampling_and_loss.ortho_loss
-    ortho_punishment: float = 40.0
+    ortho_punishment: float = 4.5
     
     # Sampling
     batch_size: int = 1024
@@ -43,6 +42,11 @@ class Config:
 
     # Misc
     seed: int = 42
+    #save_model: bool = False
+    save_plot: bool = False
+    show_plot: bool = True
+    output_dir: str = "outputs"
+    
 
     def __post_init__(self):
         self.__dict__.update(convert_state_cfg(*self.state_cfg))
@@ -71,9 +75,6 @@ def convert_state_cfg(Z: float|str, n: int|str, L: int|str, symm: int|str) -> di
     L = resolve(L, ORBITS)
     symm = resolve(symm, MULTIPLETS)
 
-    #construct a LaTeX name for displaying
-    name = latex_status_name(Z, n, L, symm)
-
     #determine degeneracy and the number of known required orthogonal states
     min_n = 2 if (L == 0 and symm == -1) else L + 1
     required_ortho = n - min_n
@@ -82,5 +83,4 @@ def convert_state_cfg(Z: float|str, n: int|str, L: int|str, symm: int|str) -> di
                 principle_n = n, 
                 L = L, 
                 symmetry = symm,
-                state_name = name, 
                 required_ortho = required_ortho)

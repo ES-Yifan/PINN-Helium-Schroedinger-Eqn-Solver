@@ -5,7 +5,7 @@ from reference_values import EPS
 from algebra import non_zero_radii, softplus_alphas, grad2_and_lap, vec_pos
 from physics import decay_ansatz, symmetry_ansatz, H_psi, psi_H_psi, energy_V
 from sampling_and_loss import pinn_sample, rescale
-from visualisation import print_log
+from visualisation import print_log, state_name
 
 class HeliumPINN(nn.Module):
 
@@ -39,20 +39,31 @@ class HeliumPINN(nn.Module):
         psi = symmetry_ansatz(ansatz_u, self.symmetry, self.L, *vec_pos(x), *non_zero_radii(x))
         return psi
 
-    def psi_Hpsi_psiHpsi(self, x, create_graph=True):
+    def system(self, x, log_w, obtain_H = True):
+        """Obtain rescaled (psi, Hpsi, psiHpsi, w) in series. will not rescale if log_w == None."""
         x = x.detach().requires_grad_(True)
         psi = self(x)
+        rescaling = (log_w is not None)
+
+        if rescaling and not obtain_H:
+            return rescale(psi, 0, 0, log_w)
+
         paras = (energy_V(self.Z, *non_zero_radii(x)),
                  psi,
-                 *grad2_and_lap(psi,x, create_graph=create_graph))
-        return psi, H_psi(*paras), psi_H_psi(*paras)
+                 *grad2_and_lap(psi, x, create_graph=rescaling))
+        
+        if not rescaling:
+            return (psi, H_psi(*paras), None, None)
+        
+        return rescale(psi, H_psi(*paras), psi_H_psi(*paras), log_w)
+
 
 def train_pinn(cfg):
     """Train with PDE residual (using the loss function specified in cfg)."""
     model = HeliumPINN(cfg).to(cfg.device)
     if len(cfg.ortho_psi) < cfg.required_ortho:
         raise ValueError(
-            f"State {cfg.state_name} requires at least {cfg.required_ortho} orthogonal "
+            f"State {state_name(cfg)} requires at least {cfg.required_ortho} orthogonal "
             f"lower-lying state(s), but got {len(cfg.ortho_psi)}."
         )
 
@@ -63,17 +74,17 @@ def train_pinn(cfg):
     for step in range(cfg.steps+1):
         optimizer.zero_grad()
 
-        x, log_w = pinn_sample(cfg)
+        sample = pinn_sample(cfg)
    
-        psi, Hpsi, psiHpsi = model.psi_Hpsi_psiHpsi(x)
+        psi_system = model.system(*sample)
         
-        loss = cfg.loss_function(*rescale(psi, Hpsi, psiHpsi, log_w), model.E)
+        loss = cfg.loss_function(psi_system, model.E)
 
         if cfg.ortho_psi:
             for prev_model in cfg.ortho_psi:
                 with torch.no_grad():
-                    psi0 = prev_model(x)
-                loss = loss + cfg.ortho_loss_function(psi0, psi, log_w)*cfg.ortho_punishment
+                    psi0_system = prev_model.system(*sample, obtain_H=False)
+                loss = loss + cfg.ortho_loss_function(psi0_system, psi_system)*cfg.ortho_punishment
 
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
