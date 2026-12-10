@@ -1,6 +1,6 @@
 This is a Physics-Informed Neural Network (PINN) based on PyTorch that trains wavefunction models to solve Schrödinger equation within Helium-like atoms/ions.
 
-It works on various states with different atomic numbers ($Z$, `Config.Z`), principle quantum numbers ($n$, `Config.principle_n`), total angular momenta ($L$, `Config.L`), or spin multiplicities ($1$ or $3$, `Config.symmetry` (`=-1` or `=+1`)). Yet, it only supports $L_z = 0$ case.
+It works on various states $1snL$ with different atomic numbers ($Z$, `Config.Z`), principle quantum numbers ($n$, `Config.principle_n`), total angular momenta ($L$, `Config.L`), or spin multiplicities ($1$ or $3$, `Config.symmetry` (`=-1` or `=+1`)). Yet, it only supports $L_z = 0$ case.
 
 The PINN `HeliumPINN.E` consists of 3 layers and 3 additional parameters (energy eigenvalue $E$ or `.E` and decay rates $\alpha_1, \alpha_2$ dictated by `.raw_alpha1` `.raw_delta_alpha`), and its output includes `u_NN` and `g`, which construct a exponential correction factor $g e^{u_{NN}})$.
 
@@ -8,7 +8,7 @@ The ansatz achieves swapping symmetry by adding $\phi(r_1, r_2)$ and $\phi(r_2, 
 
 --------------------------------------------------------------
 
-There are multiple types of loss functions to choose from (`rms_loss`, `weighted_rms_loss`, `rayleigh_loss`, `dirichlet_loss`, `hybrid_loss`), where the last three are also based on variational method. The `hybrid_loss` is this most accurate as far as I have tested.
+There are multiple types of loss functions to choose from (`rms_loss`, `weighted_rms_loss`, `rayleigh_loss`, `dirichlet_loss`, `hybrid_loss`), where the last three are also based on variational method. The `hybrid_loss` is this most accurate as far as I have tested, and is the default
 
 In additon, the code uses `ortho_loss` to compute higher excited states where there is degeneracy.
 
@@ -18,7 +18,9 @@ After training, the code will generate a Metropolis-Hastings sample of electron 
 
 --------------------------------------------------------------
 
-You can run the code simply by using the `recursive_run()` in `main.py`. You can customise the configurations simply by changing its arguments. The `state_cfg` argument is a quadruple of (nucleus, principle n, orbit, multiplet).
+The configuration of an experiment is stored in a `Config` instance. You will provide a `state_cfg` argument in `Config()` to specify the physics conditons. The `state_cfg` argument is a quadruple of (nucleus, principle n, orbit, multiplet).
+You can also toggle other arguments to edit the training method. (refer to `config.py`)
+You can run the code simply by using the `recursive_run()` in `main.py`, which has built-in initialisation of `Config` and automatically determine necessary orthogonal states must before training the specifed one. You can customise the configurations by changing its arguments the same way you change those in `Config()`.
 
 --------------------------------------------------------------
 
