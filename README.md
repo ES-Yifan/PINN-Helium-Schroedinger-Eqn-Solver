@@ -2,15 +2,15 @@ This is a Physics-Informed Neural Network (PINN) based on PyTorch that trains wa
 
 It works on various states with different atomic numbers ($Z$, `Config.Z`), principle quantum numbers ($n$, `Config.principle_n`), total angular momenta ($L$, `Config.L`), or spin multiplicities ($1$ or $3$, `Config.symmetry` (`=-1` or `=+1`)). Yet, it only supports $L_z = 0$ case.
 
-The PINN consists of 3 layers and 3 additional parameters (energy eigenvalue $E$ or `HeliumPINN.E` and decay rates $\alpha_1, \alpha_2$ dictated by `.raw_alpha1` `.raw_delta_alpha`), and its output includes `u_NN` and `g`, which construct a exponential correction factor $\texttt{g\_text} \exp(\texttt{u_NN\_text})$.
+The PINN `HeliumPINN.E` consists of 3 layers and 3 additional parameters (energy eigenvalue $E$ or `.E` and decay rates $\alpha_1, \alpha_2$ dictated by `.raw_alpha1` `.raw_delta_alpha`), and its output includes `u_NN` and `g`, which construct a exponential correction factor $g e^{u_{NN}})$.
 
-The ansatz achieves swapping symmetry by adding $\phi(r_1, r_2)$ and $\phi(r_2, r_1)$ together, where $\phi(r_a, r_b)$ is the aforementioned \g * exp(-alpha_1 r_a - alpha_2 r_b + u_NN).
+The ansatz achieves swapping symmetry by adding $\phi(r_1, r_2)$ and $\phi(r_2, r_1)$ together, where $\phi(r_a, r_b)$ is the aforementioned $g * exp(-\alpha_1 r_a - \alpha_2 r_b + u_{NN)$.
 
 --------------------------------------------------------------
 
-There are multiple types of loss functions to choose from (rms_loss, weighted_rms_loss, rayleigh_loss, dirichlet_loss, hybrid_loss), where the last three are also based on variational method. The hybrid_loss is this most accurate as far as I have tested.
+There are multiple types of loss functions to choose from (`rms_loss`, `weighted_rms_loss`, `rayleigh_loss`, `dirichlet_loss`, `hybrid_loss`), where the last three are also based on variational method. The `hybrid_loss` is this most accurate as far as I have tested.
 
-In additon, the code uses ortho_loss to compute higher excited states where there is degeneracy.
+In additon, the code uses `ortho_loss` to compute higher excited states where there is degeneracy.
 
 --------------------------------------------------------------
 
@@ -18,4 +18,11 @@ After training, the code will generate a Metropolis-Hastings sample of electron 
 
 --------------------------------------------------------------
 
-You can run the code simply by using the recursive_run() in main.py. You can customise the configurations simply by changing its arguments. The state_cfg argument is a quadruple of (nucleus, principle n, orbit, multiplet).
+You can run the code simply by using the `recursive_run()` in `main.py`. You can customise the configurations simply by changing its arguments. The `state_cfg` argument is a quadruple of (nucleus, principle n, orbit, multiplet).
+
+--------------------------------------------------------------
+
+**Samples**
+
+
+![$\text{He}\,1s^2\,^1S$](./outputs/He_1s1s_1S__20261210_110441.png)
