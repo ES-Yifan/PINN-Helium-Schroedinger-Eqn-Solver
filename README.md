@@ -24,11 +24,11 @@ You can run the code simply by using the `recursive_run()` in `main.py`. You can
 
 **Samples**
 
-$\text{He}\,1s^2\,^1S$：
+$\text{He}  1s^2  ^1S$：
 ![$\text{He}\,1s^2\,^1S$](./outputs/He_1s1s_1S__20261210_110441.png)
 
 
-$\text{He}\,1s3d\,^3S$:
+$\text{He}  1s3d  ^3S$:
 ![$\text{He}\,1s3d\,^3S$](./outputs/He_1s3d_3D__20261210_114919.png)
 
 --------------------------------------------------------------
@@ -36,7 +36,10 @@ $\text{He}\,1s3d\,^3S$:
 **Environment**
 
 python 3.12
+
 torch 2.6.0+cu124
+
 matplotlib 3.9.1
+
 numpy 2.5.5
 
