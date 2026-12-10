@@ -4,7 +4,8 @@ It works on various states $1snL$ with different atomic numbers ($Z$, `Config.Z`
 
 The PINN `HeliumPINN` consists of 3 layers and 3 additional parameters (energy eigenvalue $E$ or `.E` and decay rates $\alpha_1, \alpha_2$ dictated by `.raw_alpha1` `.raw_delta_alpha`), and its output includes `u_NN` and `g`, which construct a exponential correction factor $g e^{u_{NN}}$.
 
-The ansatz achieves swapping symmetry by adding $\phi(\vec{r_1},\vec{r_2})$ and  ±$\phi(\vec{r_2}, \vec{r_1})$ together, where $\phi(\vec{r_a},\vec{r_b})$ is $R_L(\vec{r_a}) g  e^{-\alpha_1 r_a - \alpha_2 r_b + u_{NN}(\vec{r_a},\vec{r_b})}$.
+The ansatz achieves swapping symmetry by adding $\phi(\vec{r_1},\vec{r_2})$ and $\pm \phi(\vec{r_2},\vec{r_1})$ together, 
+where $\phi(\vec{r_a},\vec{r_b})$ is $R_L(\vec{r_a}) g  e^{-\alpha_1 r_a - \alpha_2 r_b + u_{NN}(\vec{r_a},\vec{r_b})}$.
 
 --------------------------------------------------------------
 
