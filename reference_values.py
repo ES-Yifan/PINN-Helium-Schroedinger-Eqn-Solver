@@ -110,7 +110,7 @@ EXACT_ENERGIES = {
     },
 }
 
-def obtain_exact_energy(cfg):
+def exact_energy(cfg):
     try:
         return EXACT_ENERGIES[NUCLEI[cfg.Z]][SHELLS[cfg.principle_n]][ORBITS[cfg.L]][MULTIPLETS[cfg.symmetry]]
     except KeyError:

@@ -3,7 +3,7 @@ import torch
 
 
 def sample_after_solution(model, cfg):
-    """Vectorized Metropolis-Hastings sampler drawing from |psi(r1, r2)|^2."""
+    """Metropolis-Hastings sampler on probability density |psi(r1, r2)|^2."""
     tiny = torch.finfo(torch.get_default_dtype()).tiny
     x = (1.5 / cfg.Z) * torch.randn(cfg.n_walkers, 6, device=cfg.device)
     log_p = 2.0 * torch.log(torch.abs(model(x)).clamp_min(tiny))

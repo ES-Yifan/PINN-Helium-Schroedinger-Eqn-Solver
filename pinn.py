@@ -59,7 +59,7 @@ class HeliumPINN(nn.Module):
 
 
 def train_pinn(cfg):
-    """Train with PDE residual (using the loss function specified in cfg)."""
+    """Train with PDE residual, variational loss, and orthogonal residual (using the loss function specified in cfg)."""
     model = HeliumPINN(cfg).to(cfg.device)
     if len(cfg.ortho_psi) < cfg.required_ortho:
         raise ValueError(

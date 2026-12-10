@@ -1,7 +1,7 @@
 import torch
 import copy
 
-from reference_values import obtain_exact_energy
+from reference_values import exact_energy
 from configs import Config, convert_state_cfg
 from pinn import train_pinn
 from visualisation import plot_results, state_name
@@ -14,17 +14,17 @@ def run_experiment(cfg : Config | None = None):
     """Basic framework of the training/verification/visualisation process"""
     cfg = cfg or Config()
     torch.manual_seed(cfg.seed)
-    print(f"\nNow training for state {state_name(cfg)}, Exact_energy = {obtain_exact_energy(cfg)}. Loss function: {cfg.loss_function.__name__}")
+    print(f"\nNow training for state {state_name(cfg)}, Exact_energy = {exact_energy(cfg)}. Loss function: {cfg.loss_function.__name__}")
     model, energy_hist = train_pinn(cfg)
     with torch.no_grad():
         x_mc, electrons, radial_pairs = sample_after_solution(model,cfg)
     E_mc = monte_carlo_energy(model, x_mc)
     a1, a2 = model.alphas
-    print(f"\nPINN E = {model.E.item():.6f} Ha | MC <E> = {E_mc:.6f} Ha | Exact value = {obtain_exact_energy(cfg)}")
+    print(f"\nPINN E = {model.E.item():.6f} Ha | MC <E> = {E_mc:.6f} Ha | Exact value = {exact_energy(cfg)}")
     print(f"Learned decay scales: alpha1 = {a1.item():.3f}, alpha2 = {a2.item():.3f}")
 
     plot_results(electrons, radial_pairs, energy_hist, cfg, {"PINN Energy": model.E.item(),
-                                                             "Exact Energy":obtain_exact_energy(cfg), 
+                                                             "Exact Energy":exact_energy(cfg), 
                                                              r"$\langle E \rangle_{mc}$":E_mc})
     return copy.deepcopy(model.requires_grad_(False))
 
