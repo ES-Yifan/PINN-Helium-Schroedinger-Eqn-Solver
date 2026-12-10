@@ -28,7 +28,7 @@ You can run the code simply by using the `recursive_run()` in `main.py`, which h
 
 **Samples**
 
-$\text{He}$ $1s^2$  $^1S$T     Trained E: $-2.903723\text{Ha}$,  $0.000001\text{Ha}$ from exact value.
+$\text{He}$ $1s^2$  $^1S$     Trained E: $-2.903723\text{Ha}$,  $0.000001\text{Ha}$ from exact value.
 ![$\text{He}\,1s^2\,^1S$](./outputs/He_1s1s_1S__20261210_110441.png)
 
 
