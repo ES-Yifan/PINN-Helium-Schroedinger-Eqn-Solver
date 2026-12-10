@@ -27,15 +27,21 @@ You can run the code simply by using the `recursive_run()` in `main.py`, which h
 
 **Samples**
 
-$\text{He}$ $1s^2$  $^1S$: Trained E = $-2.903723\text{Ha}$, $0.000001Ha$ from exact value.
+$\text{He}$ $1s^2$  $^1S$
+
+Trained E: $-2.903723\text{Ha}$,  $0.000001Ha$ from exact value.
 ![$\text{He}\,1s^2\,^1S$](./outputs/He_1s1s_1S__20261210_110441.png)
 
 
-$\text{He}$ $1s3d$  $^3D$: Trained E = $-2.055632\text{Ha}$, $0.000004Ha$ from exact value.
+$\text{He}$ $1s3d$  $^3D$
+
+Trained E: $-2.055632\text{Ha}$,  $0.000004Ha$ from exact value.
 ![$\text{He}\,1s3d\,^3D$](./outputs/He_1s3d_3D__20261210_114919.png)
 
 
-$\text{He}$ $1s4d$  $^3D$: Trained E = $-2.017997\text{Ha}$, $0.003292Ha$ from exact value.
+$\text{He}$ $1s4d$  $^3D$
+
+Trained E: $-2.017997\text{Ha}$,  $0.003292Ha$ from exact value.
 ![$\text{He}\,1s4d\,^3D$](./outputs/He_1s4d_3D__20261210_115131.png)
 
 
