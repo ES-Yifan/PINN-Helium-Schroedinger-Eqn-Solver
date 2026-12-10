@@ -3,7 +3,7 @@ import numpy as np
 from pathlib import Path
 from datetime import datetime
 
-from reference_values import obtain_exact_energy, NUCLEI, SHELLS, ORBITS, MULTIPLETS
+from reference_values import exact_energy, NUCLEI, SHELLS, ORBITS, MULTIPLETS
 
 def plot_results(electrons, radial_pairs, energy_hist, cfg, references:dict[str, float]):
     """Visualize 3D 1s2s cloud, (r1, r2) nodal line, and triplet energy convergence."""
@@ -65,7 +65,7 @@ def plot_results(electrons, radial_pairs, energy_hist, cfg, references:dict[str,
 
 
 def print_log(step, loss, E, cfg):
-    E_exact = obtain_exact_energy(cfg)
+    E_exact = exact_energy(cfg)
     print(
     f"Step {step:4d} | Loss: {loss: 7f} | "
     f"E: {E:.6f} Ha | E_err: {((E-E_exact) if E_exact
