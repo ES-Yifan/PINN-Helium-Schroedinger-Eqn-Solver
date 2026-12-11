@@ -23,7 +23,7 @@ class AdaptiveGamma(D.MixtureSameFamily):
         self.name = "AdaptiveGamma"
 
 
-def pinn_sample(cfg):
+def pinn_sample(cfg, eps=EPS):
     """Sample 6D collocation points and return unnormalized log importance weights."""
     coords = []
     log_w = torch.zeros(cfg.batch_size, device=cfg.device)
@@ -33,7 +33,7 @@ def pinn_sample(cfg):
         r = cfg.radial_distribution.sample((cfg.batch_size, 1)).to(cfg.device)
         #angular
         direction = torch.randn(cfg.batch_size, 3, device=cfg.device)
-        direction = direction / (torch.linalg.norm(direction, dim=-1, keepdim=True) + EPS)
+        direction = direction / (torch.linalg.norm(direction, dim=-1, keepdim=True) + eps)
         coords.append(r * direction)
 
         log_p_r = cfg.radial_distribution.log_prob(r).squeeze(-1)
@@ -43,6 +43,7 @@ def pinn_sample(cfg):
 
 
 def rescale(psi, Fpsi, psiFpsi, log_w, eps=EPS):
+    "rescale to make psi_max = 1. return[-1] is w_eff instead of log_w "
     psi_scale = psi.detach().abs().max() + eps
     psi_n, Fpsi_n, psi_nFpsi_n = psi / psi_scale, Fpsi / psi_scale, psiFpsi / psi_scale**2
 
@@ -70,13 +71,23 @@ def weighted_rms_loss(psi_sys, E, eps=EPS):
     weighted_res = torch.sqrt(w) * (Hpsi - E * psi) / rms
     return torch.sum(F.huber_loss(weighted_res, torch.zeros_like(weighted_res), reduction="none"))
 
+
 # Variational loss------------------------------------------------
 
-def rayleigh_loss(psi_sys, E, eps=EPS):
+
+rayleigh_grad = (lambda psi, Hpsi, H_exp, w, norm: 
+                2.0 * torch.sum(w * psi * (Hpsi.detach() - H_exp * psi.detach())) / norm.detach())
+
+
+def rayleigh_loss(psi_sys, E, improved_grad=True, eps=EPS):
     """Minimize the Rayleigh quotient <H> while tracking E with the expectation value."""
     psi, Hpsi, w = psi_sys[0], psi_sys[1], psi_sys[-1]
-    H_exp = torch.sum(w * psi * Hpsi) / (torch.sum(w * psi**2) + eps)
-    return H_exp + (E - H_exp.detach())**2
+    norm = torch.sum(w * psi**2) + eps
+    H_exp = torch.sum(w * psi * Hpsi) / norm
+    H_exp_detach = H_exp.detach()
+    if not improved_grad:
+        return H_exp + (E - H_exp_detach)**2
+    return rayleigh_grad(psi, Hpsi, H_exp_detach, w, norm) + (E - H_exp)**2
 
 
 def dirichlet_loss(psi_sys, E, eps=EPS):
@@ -84,25 +95,27 @@ def dirichlet_loss(psi_sys, E, eps=EPS):
     H_exp = torch.sum(w * psiHpsi) / (torch.sum(w * psi**2) + eps)
     return H_exp + (E - H_exp.detach())**2
 
+
 # Hybrid ---------------------------------------------------------
+
 
 def hybrid_loss(psi_sys, E, residual_importance=0.2, eps=EPS):
     """Combine variational Rayleigh quotient with weighted Huber PDE residual."""
     psi, Hpsi, w = psi_sys[0], psi_sys[1], psi_sys[-1]
     norm = torch.sum(w * psi**2) + eps
-    H_exp = torch.sum(w * psi * Hpsi) / norm
+    with torch.no_grad():
+        H_exp = torch.sum(w * psi * Hpsi) / norm
 
-    var_grad = 2.0 * torch.sum(w * psi * (Hpsi - H_exp * psi).detach()) / norm.detach()
-    energy_term = H_exp.detach() + var_grad
+    rayleigh_term = H_exp + rayleigh_grad(psi, Hpsi, H_exp, w, norm)
 
     weighted_res = torch.sqrt(w) * (Hpsi - E * psi) / torch.sqrt(norm)
     res_term = torch.sum(F.huber_loss(weighted_res, torch.zeros_like(weighted_res), reduction="none"))
 
-    return energy_term + residual_importance * res_term
-
+    return rayleigh_term + residual_importance * res_term
 
 
 # Orthogonal loss
+
 
 def ortho_loss(psi0_system, psi1_system, eps=EPS):
     """Compute normalised squared overlap. """
