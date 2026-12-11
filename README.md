@@ -43,6 +43,12 @@ $\rm{He}$ $\rm{1s4d}$  $^3D$ ---- Trained E: $-2.030210$ $\rm{Ha}$ ($0.001079$ $
 $\rm{He}$ $\rm{1s3p}$  $^1P$ ---- Trained E: $-2.055003$ $\rm{Ha}$ ($0.000143$ $\rm{Ha}$ from exact value)
 ![fig4](./outputs/He_1s3p_1P__-2.055003.png)
 
+$\rm{He}$ $\rm{1s2s}$  $^1S$ ---- Trained E: $-2.145914$ $\rm{Ha}$ ($0.000060$ $\rm{Ha}$ from exact value)
+![fig4](./outputs/He_1s2s_1S__-2.145914.png)
+
+$\rm{He}$ $\rm{1s3s}$  $^1S$ ---- Trained E: $-2.056462$ $\rm{Ha}$ ($0.004810$ $\rm{Ha}$ from exact value)
+![fig4](./outputs/He_1s3s_1S__-2.056462.png)
+
 --------------------------------------------------------------
 
 **Environment**
