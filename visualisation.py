@@ -5,57 +5,120 @@ from datetime import datetime
 
 from reference_values import exact_energy, NUCLEI, SHELLS, ORBITS, MULTIPLETS
 
-def plot_results(electrons, radial_pairs, energy_hist, cfg, references:dict[str, float]):
+def plot_results(electrons, radial_pairs, energy_hist, cfg, trained_E, references:dict[str, float]):
     """Visualize 3D 1s2s cloud, (r1, r2) nodal line, and triplet energy convergence."""
-    fig = plt.figure(plot_name(cfg), figsize=(15.5, 4.8))
-    r_max = max(5.0, float(np.ceil(np.percentile(radial_pairs, 80))))
+
+    references["PINN Energy"]=trained_E
+
+    r_max = max(5, int(np.ceil(np.percentile(radial_pairs, 91))))
+    layout = [
+        ['left',  'top_right'   ],
+        ['left', 'bottom_right'],
+        ['left',  'description']]
+    plt.rc('font', size=8)
+    fig, axs = plt.subplot_mosaic(
+        layout,
+        num=plot_name(cfg),
+        figsize=(12, 8.2),
+        gridspec_kw={
+            "width_ratios": [1.35, 0.8],
+            "height_ratios": [1.30, 1.0, 0.08],
+            "hspace": 0.35,
+            "wspace": 0.15,
+        },
+        per_subplot_kw={"left": {"projection": "3d"}},
+    )
+
+    fig.subplots_adjust(left=0.03, right=0.96, top=0.93, bottom=0.05)
 
     # 1. 3D electron cloud
     pts = electrons[:9000]
     radii = np.linalg.norm(pts, axis=-1)
-    ax1 = fig.add_subplot(131, projection="3d")
+
+    ax1 = axs["left"]
     sc = ax1.scatter(
         pts[:, 0], pts[:, 1], pts[:, 2],
-        c=radii, cmap="plasma_r", s=1.6, alpha=0.32, vmin=0, vmax=6.0
+        c=radii, cmap="plasma_r", s=1.8, alpha=0.38, vmin=0, vmax=r_max - 2
     )
-    ax1.set(xlim=(-r_max, r_max), ylim=(-r_max, r_max), zlim=(-r_max, r_max), xlabel=r"$x$ (Bohr)", ylabel=r"$y$ (Bohr)", zlabel=r"$z$ (Bohr)")
-    ax1.set_title(fr"3D ${state_name(cfg)}$ Electron Cloud")
-    fig.colorbar(sc, ax=ax1, shrink=0.6, label=r"Radius $r$ (Bohr)")
+    ax1.set(
+        xlim=(-r_max, r_max), ylim=(-r_max, r_max), zlim=(-r_max, r_max),
+        xlabel=r"$x$ (Bohr)", ylabel=r"$y$ (Bohr)", zlabel=r"$z$ (Bohr)"
+    )
+    ax1.set_box_aspect((1, 1, 1))
+    ax1.set_title(fr"$\overline{{\text{{3D }} {state_name(cfg)} \text{{ Electron Cloud    }}}}$", fontsize=11, loc="left", pad=8)
+    ax1.view_init(elev=26, azim=13)
+
+
+    cax = ax1.inset_axes([0.5, -0.06, 0.35, 0.01])
+    fig.colorbar(sc, ax=ax1, cax=cax, orientation='horizontal', aspect = 120,
+                 extend='max', boundaries=np.linspace(0, r_max, 256), ticks=range(0, r_max, int(r_max/4)))
+
+    ax1.text2D(0.47, -0.06 + 0.01 / 2, "Radius (Bohr)", transform=ax1.transAxes,
+    ha='right', va='center', fontsize=11)
 
     # 2. Joint radial density P(r1, r2)
-    ax2 = fig.add_subplot(132)
-    counts, _, _, im = ax2.hist2d(radial_pairs[:, 0], radial_pairs[:, 1], bins=180, range=[[0, r_max], [0, r_max]], cmap="viridis")
-    im.set_clim(0, np.percentile(counts[counts > 0], 96)) #adaptive
-
+    ax2 = axs["top_right"]
+    counts, _, _, im = ax2.hist2d(
+        radial_pairs[:, 0], radial_pairs[:, 1],
+        bins=180, range=[[0, r_max], [0, r_max]], cmap="viridis"
+    )
+    if np.any(counts > 0):
+        im.set_clim(0, np.percentile(counts[counts > 0], 96))
 
     ax2.plot([0, r_max], [0, r_max], color="cyan", ls="--", lw=1.2, alpha=0.8)
     ax2.set_aspect("equal")
-    ax2.set(xlabel=r"$r_1$ (Bohr)", ylabel=r"$r_2$ (Bohr)", title=fr"${state_name(cfg)}$ Joint Radial Density $P(r_1, r_2)$")
+
+    ax2.set_xlabel(r"$r_1$/Bohr", loc='right',  labelpad=0)
+    ax2.set_ylabel(r"$r_2$/Bohr", loc='bottom', labelpad=0)
+    cbar2=fig.colorbar(im, ax=ax2, orientation='vertical', shrink=0.6, aspect=30, anchor=(0.3,0),
+                     extend='max',ticks=[])
+    cbar2.ax.set_xlabel("$P$")
+    ax2.set_title(fr"$\overline{{{state_name(cfg)} \text{{ Joint Radial Density }} P(r_1, r_2)\text{{    }}}}$",  loc="left", fontsize=11, pad=6)
 
     # 3. Ground-state energy convergence and reference energy values
-    ax3 = fig.add_subplot(133)
+    ax3 = axs['bottom_right']
     ax3.plot(energy_hist, lw=1.8, label=r"PINN Training")
+
     colors = plt.cm.tab10.colors
     for i, (name, val) in enumerate(references.items()):
         if val is not None:
             ax3.axhline(
                 y=val,
                 color=colors[i % len(colors)],
-                linestyle='--',
+                linestyle='--', lw=0.9,
                 label=f'{name}: {val:.6f}'
             )
 
-    ax3.set(xlabel="Training Step", ylabel="Energy (Hartree)", title="Eigenvalue Convergence")
-    ax3.legend()
+    ax3.set_xlabel(r"Training Step", loc='right',  labelpad=0)
+    ax3.set_ylabel(r"$E$/Hartree", loc='bottom', labelpad=0)
+    ax3.legend(fontsize=7.5, framealpha=0.85)
     ax3.grid(alpha=0.3)
+    ax3.set_title(r"$\overline{\text{Eigenvalue Convergence    }}$", loc="left", fontsize=11, pad=6)
 
-    plt.tight_layout()
+    description = axs["description"]
+    description.axis('off')
+
+    exact_E = exact_energy(cfg)
+    err_str = ("N/A" if exact_E is None
+               else f"{abs(trained_E - exact_E):.6f} ({abs(trained_E - exact_E) / abs(exact_E) * 100:.4f}%)")
+    ortho_str = "N/A" if cfg.ortho_psi == tuple() else cfg.ortho_punishment
+
+    text = (fr"${{{state_name(cfg)}}}$. {cfg.steps} steps, {cfg.loss_function.__name__}, ortho_punishment={ortho_str},""\n"
+            f"sampled by {cfg.radial_distribution.name}(batch_size={cfg.batch_size}, core_prob={cfg.core_prob})\n"
+            fr"Energy: init={cfg.init_E:.6f}, trained={trained_E:.6f}, exact={exact_E:.6f}, error={err_str}""\n\n"
+            "(c) Emushi Sakuraba (2026)")
+
+    description.text(1.0, 0.5, text, transform=description.transAxes, 
+                     ha="right", va="center", fontsize=6, linespacing=1.4,
+                     color="#333333")
+
+    fig.suptitle(r"Results:", fontweight="semibold", x=0.02, ha='left')
 
     if cfg.save_plot:
         out_dir = Path(cfg.output_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         plot_path = out_dir / f"{plot_name(cfg)}.png"
-        fig.savefig(plot_path, dpi=300, bbox_inches="tight")
+        fig.savefig(plot_path, dpi=250, bbox_inches="tight")
         print(f"Saved plot to: {plot_path}")
 
     if cfg.show_plot:
@@ -80,7 +143,7 @@ def state_name(cfg):
         case 3: charge_name = "^+"
         case _: charge_name = f"^{{{cfg.Z-2}+}}"
 
-    name = (fr"\text{{{NUCLEI[cfg.Z]}}}{charge_name}\,1s{SHELLS[cfg.principle_n]}"
+    name = (fr"\mathrm{{{NUCLEI[cfg.Z]}}}{charge_name}\,1s{SHELLS[cfg.principle_n]}"
             fr"{ORBITS[cfg.L]}\,{MULTIPLETS[cfg.symmetry]}{ORBITS[cfg.L].upper()}").replace("1s1s","1s^2")
 
     return name

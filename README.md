@@ -22,23 +22,26 @@ After training, the code will generate a Metropolis-Hastings sample of electron 
 The configuration of an experiment is stored in a `Config` instance. You will provide a `state_cfg` argument in `Config()` to specify the physics conditons. The `state_cfg` argument is a quadruple of (nucleus, principle n, orbit, multiplet).
 You can also toggle other arguments to edit the training method. (refer to `configs.py`)
 
-You can run the code simply by using the `recursive_run()` in `main.py`, which has built-in initialisation of `Config` and automatically determines necessary orthogonal states before training the specifed one. You can customise the configurations by changing its arguments the same way you change those in `Config()`.
+You can run the code simply by using the `quick_start()` in `main.py`, which has built-in initialisation of `Config` and automatically determines necessary orthogonal states before training the specifed one. You can customise the configurations by changing its arguments the same way you change those in `Config()`.
 
 --------------------------------------------------------------
 
 **Samples**
 
-$\text{He}$ $1s^2$  $^1S$ ---- Trained E: $-2.903723\text{Ha}$ ($0.000001\text{Ha}$ from exact value)
-![$\text{He}\,1s^2\,^1S$](./outputs/He_1s1s_1S__20261210_110441.png)
+$\rm{He}$ $1s^2$  $^1S$ ---- Trained E: $-2.903723$ $\rm{Ha}$ ($0.000001$ $\rm{Ha}$ from exact value)
+![$\rm{He}\,1s^2\,^1S$](./outputs/He_1s1s_1S__20261211_144426.png)
 
 
-$\text{He}$ $1s3d$  $^3D$ ---- Trained E: $-2.055632\text{Ha}$ ($0.000004\text{Ha}$ from exact value)
-![$\text{He}\,1s3d\,^3D$](./outputs/He_1s3d_3D__20261210_114919.png)
+$\rm{He}$ $1s3d$  $^3D$ ---- Trained E: $-2.055632$ $\rm{Ha}$ ($0.000004$ $\rm{Ha}$ from exact value)
+![$\rm{He}\,1s3d\,^3D$](./outputs/He_1s3d_3D__20261211_143807.png)
 
 
-$\text{He}$ $1s4d$  $^3D$ ---- Trained E: $-2.017997\text{Ha}$ ($0.003292\text{Ha}$ from exact value)
-![$\text{He}\,1s4d\,^3D$](./outputs/He_1s4d_3D__20261210_115131.png)
+$\rm{He}$ $1s4d$  $^3D$ ---- Trained E: $-2.030210$ $\rm{Ha}$ ($0.001079$ $\rm{Ha}$ from exact value)
+![$\rm{He}\,1s4d\,^3D$](./outputs/He_1s4d_3D__20261211_144139.png)
 
+
+$\rm{He}$ $1s3p$  $^1P$ ---- Trained E: $-2.017997$ $\rm{Ha}$ ($0.000143$ $\rm{Ha}$ from exact value)
+![$\rm{He}\,1s4\3p\,^1P$](./outputs/He_1s3p_1P__20261211_145228.png)
 
 --------------------------------------------------------------
 

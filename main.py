@@ -23,12 +23,14 @@ def run_experiment(cfg : Config | None = None):
     print(f"\nPINN E = {model.E.item():.6f} Ha | MC <E> = {E_mc:.6f} Ha | Exact value = {exact_energy(cfg)}")
     print(f"Learned decay scales: alpha1 = {a1.item():.3f}, alpha2 = {a2.item():.3f}")
 
-    plot_results(electrons, radial_pairs, energy_hist, cfg, {"PINN Energy": model.E.item(),
-                                                             "Exact Energy":exact_energy(cfg), 
-                                                             r"$\langle E \rangle_{mc}$":E_mc})
+    plot_results(electrons, radial_pairs, energy_hist, cfg, float(model.E), 
+                 {"PINN Energy": model.E.item(),
+                  "Exact Energy":exact_energy(cfg), 
+                   r"$\langle E \rangle_{mc}$":E_mc})
+    
     return copy.deepcopy(model.requires_grad_(False))
 
-def recursive_run(state_cfg, **config_paras):
+def quick_start(state_cfg, **config_paras):
     """Recursively run the experiment and automatically find the necessary lower-lying 
     orthogonal states (if any) before training for the desired state"""
     ortho_hist = list(config_paras.pop("ortho_psi", ()))
@@ -60,4 +62,7 @@ if __name__ == "__main__":
     #run_experiment(Config(state_cfg = ("He", "2", "p", "^1"), steps = 2000))
     #run_experiment(Config(state_cfg = ("He", "3", "d", "^3"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
     #run_experiment(Config(state_cfg = ("He", "2", "s", "^1"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
-    recursive_run(state_cfg = ("He", "3", "d", "^3"), steps = 1600, loss_function=sampling_and_loss.hybrid_loss, core_prob=0.5, save_plot=True)
+    quick_start(state_cfg = ("He", "4", "d", "^3"), steps = 1600, loss_function=sampling_and_loss.hybrid_loss, core_prob=0.5, save_plot=True, show_plot=False)
+    quick_start(state_cfg = ("He", "1", "s", "^1"), steps = 1600, loss_function=sampling_and_loss.hybrid_loss, core_prob=0.5, save_plot=True, show_plot=False)
+    quick_start(state_cfg = ("He", "3", "s", "^3"), steps = 1600, loss_function=sampling_and_loss.hybrid_loss, core_prob=0.5, save_plot=True, show_plot=False)
+    quick_start(state_cfg = ("He", "3", "p", "^1"), steps = 1600, loss_function=sampling_and_loss.hybrid_loss, core_prob=0.5, save_plot=True, show_plot=False)

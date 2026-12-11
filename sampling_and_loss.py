@@ -20,6 +20,7 @@ class AdaptiveGamma(D.MixtureSameFamily):
             rate=torch.tensor([beta_c, beta_h], device=device, dtype=dtype),
         )
         super().__init__(mix, comp)
+        self.name = "AdaptiveGamma"
 
 
 def pinn_sample(cfg):

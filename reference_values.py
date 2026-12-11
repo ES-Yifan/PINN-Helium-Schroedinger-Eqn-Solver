@@ -7,7 +7,7 @@ NUCLEI = {1: "H",
           3: "Li",
           4: "Be"}
 
-SHELLS = {n : f"{n}" for n in range(1,5)}
+SHELLS = {n : f"{n}" for n in range(1,10)}
 
 ORBITS = {0: "s", 
           1: "p",

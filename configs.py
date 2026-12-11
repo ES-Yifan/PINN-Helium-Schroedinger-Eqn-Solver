@@ -22,7 +22,7 @@ class Config:
     lr: float = 3e-3
     loss_function: Callable = sampling_and_loss.hybrid_loss
     ortho_loss_function: Callable = sampling_and_loss.ortho_loss
-    ortho_punishment: float = 4.5
+    ortho_punishment: float = 0.4
     
     # Sampling
     batch_size: int = 1024
