@@ -37,6 +37,6 @@ def H_psi(V, psi, grad2_psi = None, lap_psi = None):
 
 def psi_H_psi(V, psi, grad2_psi = None, lap_psi = None):
     T_exp_i = +0.5 * grad2_psi
-    V_exp_i = V * psi ** 2
+    V_exp_i = V * psi ** 2.0
     H_exp_i = T_exp_i + V_exp_i
     return H_exp_i

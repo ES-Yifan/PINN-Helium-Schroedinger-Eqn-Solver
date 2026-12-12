@@ -23,6 +23,8 @@ class Config:
     loss_function: Callable = sampling_and_loss.hybrid_loss
     ortho_loss_function: Callable = sampling_and_loss.ortho_loss
     ortho_punishment: float = 0.4
+    ortho_puni_adaptivity: bool = False
+    ortho_puni_adaptor: Callable = lambda cfg: 125/(52*cfg.principle_n+-45*cfg.required_ortho-37)
     
     # Sampling
     batch_size: int = 1024
@@ -56,20 +58,26 @@ class Config:
             raise ValueError(f"Invalid state: n={self.principle_n}, L={self.L}, symmetry={self.symmetry}")
 
         #initialise the distribution
-        if self.radial_distribution is None:
-            dist = sampling_and_loss.AdaptiveGamma(self.Z, self.principle_n, self.core_prob, device=self.device)
-            object.__setattr__(self, "radial_distribution", dist)
+        object.__setattr__(self, "radial_distribution",
+                            (self.radial_distribution 
+                             or sampling_and_loss.AdaptiveGamma(
+                                 self.Z, self.principle_n, self.core_prob, device=self.device)))
+
+        #adaptive loss punishment
+        ortho_adjust = (self.required_ortho
+                        and (self.ortho_puni_adaptor(self)*self.ortho_puni_adaptivity
+                             or 1.0))
+                                                       
+        object.__setattr__(self,"ortho_punishment", round(ortho_adjust*self.ortho_punishment,2))
+        
 
 
 def convert_state_cfg(Z: float|str, n: int|str, L: int|str, symm: int|str) -> dict:
     """Convert basic quantum values to dictionary, along with other derived quantites, so that it can be written into Config"""
 
     #convert short hand state names (if any) to quantum numbers
-    def resolve(value, name_dict):
-        if isinstance(value, str):
-            rev_dict = {v: k for k, v in name_dict.items()}
-            return rev_dict[value]
-        return value
+    resolve = lambda val, d: next((k for k, v in d.items() if v==val),val) 
+
     Z = resolve(Z, NUCLEI)
     n = resolve(n, SHELLS)
     L = resolve(L, ORBITS)

@@ -138,7 +138,7 @@ def plot_results(electrons, radial_pairs, energy_hist, cfg, trained_E, reference
     err_str = ("N/A" if exact_E is None
                else f"{abs(trained_E - exact_E):.6f}" 
                     f"({abs(trained_E - exact_E) / abs(exact_E) * 100:.4f}%)")
-    ortho_str = "N/A" if cfg.ortho_psi == tuple() else cfg.ortho_punishment
+    ortho_str = cfg.ortho_punishment or "N/A"
 
     text = (fr"${{{state_name(cfg)}}}$. {cfg.steps} steps, {cfg.loss_function.__name__}, ortho_punishment={ortho_str},""\n"
             f"sampled by {cfg.radial_distribution.name}(batch_size={cfg.batch_size}, core_prob={cfg.core_prob})\n"

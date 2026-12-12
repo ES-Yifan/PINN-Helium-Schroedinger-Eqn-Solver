@@ -1,7 +1,6 @@
 import torch
 import torch.nn as nn
 
-from reference_values import EPS
 from algebra import non_zero_radii, softplus_alphas, grad2_and_lap, vec_pos
 from physics import decay_ansatz, symmetry_ansatz, H_psi, psi_H_psi, energy_V
 from sampling_and_loss import pinn_sample, rescale
@@ -46,7 +45,7 @@ class HeliumPINN(nn.Module):
         rescaling = (log_w is not None)
 
         if rescaling and not obtain_H:
-            return rescale(psi, 0, 0, log_w)
+            return rescale(psi, 0.0, 0.0, log_w)
 
         paras = (energy_V(self.Z, *non_zero_radii(x)),
                  psi,
@@ -69,7 +68,8 @@ def train_pinn(cfg):
 
     optimizer = torch.optim.Adam(model.parameters(), lr=cfg.lr)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=cfg.steps)
-    energy_hist = []
+
+    energy_hist = torch.empty(cfg.steps + 1, device=cfg.device)
 
     for step in range(cfg.steps+1):
         optimizer.zero_grad()
@@ -80,7 +80,7 @@ def train_pinn(cfg):
         
         loss = cfg.loss_function(psi_system, model.E)
 
-        if cfg.ortho_psi:
+        if cfg.required_ortho:
             for prev_model in cfg.ortho_psi:
                 with torch.no_grad():
                     psi0_system = prev_model.system(*sample, obtain_H=False)
@@ -91,11 +91,8 @@ def train_pinn(cfg):
         optimizer.step()
         scheduler.step()
 
-        energy_hist.append(model.E.item())
+        energy_hist[step] = model.E.detach()
         if step % 100 == 0:
             print_log(step, loss.item(), model.E.item(), cfg)
 
-    return model, energy_hist
-
-
-
+    return model, energy_hist.cpu().tolist()

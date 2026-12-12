@@ -47,7 +47,7 @@ def rescale(psi, Fpsi, psiFpsi, log_w, eps=EPS):
     psi_scale = psi.detach().abs().max() + eps
     psi_n, Fpsi_n, psi_nFpsi_n = psi / psi_scale, Fpsi / psi_scale, psiFpsi / psi_scale**2
 
-    log_scale = (log_w + torch.log(psi_n.detach()**2 + eps)).max()
+    log_scale = (log_w + torch.log(psi_n.detach()**2.0 + eps)).max()
     w_eff = torch.exp(log_w - log_scale)
     
     return psi_n, Fpsi_n, psi_nFpsi_n, w_eff
@@ -58,7 +58,7 @@ def rescale(psi, Fpsi, psiFpsi, log_w, eps=EPS):
 def rms_loss(psi_sys, E, eps=EPS):
     """Normalise by batch RMS of psi for scale invariance and zero-division safety at nodes"""
     psi, Hpsi = psi_sys[0], psi_sys[1]
-    rms = torch.sqrt(torch.mean(psi**2) + eps)
+    rms = torch.sqrt(torch.mean(psi**2.0) + eps)
     residual = (Hpsi - E * psi) / rms
     loss = F.huber_loss(residual, torch.zeros_like(residual))
     return loss
@@ -67,7 +67,7 @@ def rms_loss(psi_sys, E, eps=EPS):
 def weighted_rms_loss(psi_sys, E, eps=EPS):
     """Compute weighted RMS-normalized Huber residual"""
     psi, Hpsi, w = psi_sys[0], psi_sys[1], psi_sys[-1]
-    rms = torch.sqrt(torch.sum(w * psi**2) + eps)
+    rms = torch.sqrt(torch.sum(w * psi**2.0) + eps)
     weighted_res = torch.sqrt(w) * (Hpsi - E * psi) / rms
     return torch.sum(F.huber_loss(weighted_res, torch.zeros_like(weighted_res), reduction="none"))
 
@@ -82,18 +82,18 @@ rayleigh_grad = (lambda psi, Hpsi, H_exp, w, norm:
 def rayleigh_loss(psi_sys, E, improved_grad=True, eps=EPS):
     """Minimize the Rayleigh quotient <H> while tracking E with the expectation value."""
     psi, Hpsi, w = psi_sys[0], psi_sys[1], psi_sys[-1]
-    norm = torch.sum(w * psi**2) + eps
+    norm = torch.sum(w * psi**2.0) + eps
     H_exp = torch.sum(w * psi * Hpsi) / norm
     H_exp_detach = H_exp.detach()
     if not improved_grad:
-        return H_exp + (E - H_exp_detach)**2
-    return rayleigh_grad(psi, Hpsi, H_exp_detach, w, norm) + (E - H_exp)**2
+        return H_exp + (E - H_exp_detach)**2.0
+    return rayleigh_grad(psi, Hpsi, H_exp_detach, w, norm) + (E - H_exp)**2.0
 
 
 def dirichlet_loss(psi_sys, E, eps=EPS):
     psi, psiHpsi, w = psi_sys[0], psi_sys[2], psi_sys[-1]
-    H_exp = torch.sum(w * psiHpsi) / (torch.sum(w * psi**2) + eps)
-    return H_exp + (E - H_exp.detach())**2
+    H_exp = torch.sum(w * psiHpsi) / (torch.sum(w * psi**2.0) + eps)
+    return H_exp + (E - H_exp.detach())**2.0
 
 
 # Hybrid ---------------------------------------------------------
@@ -102,7 +102,7 @@ def dirichlet_loss(psi_sys, E, eps=EPS):
 def hybrid_loss(psi_sys, E, residual_importance=0.2, eps=EPS):
     """Combine variational Rayleigh quotient with weighted Huber PDE residual."""
     psi, Hpsi, w = psi_sys[0], psi_sys[1], psi_sys[-1]
-    norm = torch.sum(w * psi**2) + eps
+    norm = torch.sum(w * psi**2.0) + eps
     with torch.no_grad():
         H_exp = torch.sum(w * psi * Hpsi) / norm
 
@@ -123,8 +123,8 @@ def ortho_loss(psi0_system, psi1_system, eps=EPS):
     w0, w1 = psi0_system[-1], psi1_system[-1]
     w01 = torch.sqrt(w0 * w1)
 
-    den0 = torch.sum(w0 * p0**2) + eps
-    den1 = torch.sum(w1 * p1**2) + eps
+    den0 = torch.sum(w0 * p0**2.0) + eps
+    den1 = torch.sum(w1 * p1**2.0) + eps
     den01 = torch.sum(w01 * p0 * p1)
 
-    return (den01**2) / (den0 * den1)
+    return (den01**2.0) / (den0 * den1)

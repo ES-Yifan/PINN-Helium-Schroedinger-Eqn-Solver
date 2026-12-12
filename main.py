@@ -14,7 +14,8 @@ def run_experiment(cfg : Config | None = None):
     """Basic framework of the training/verification/visualisation process"""
     cfg = cfg or Config()
     torch.manual_seed(cfg.seed)
-    print(f"\nNow training for state {state_name(cfg)}, Exact_energy = {exact_energy(cfg)}. Loss function: {cfg.loss_function.__name__}")
+    print(f"\nNow training for state {state_name(cfg)}, Exact_energy = {exact_energy(cfg)}." 
+          f"\nLoss function: {cfg.loss_function.__name__}; ortho_punishment = {cfg.ortho_punishment}")
     model, energy_hist = train_pinn(cfg)
     with torch.no_grad():
         x_mc, electrons, radial_pairs = sample_after_solution(model,cfg)
@@ -43,6 +44,7 @@ def quick_start(state_cfg: tuple[str|float|int, ...], **config_paras):
         `save_plot`: (bool)
         `show_plot`: (bool)
         `output_dir`: (str = "outputs")
+        `ortho_puni_adaptivity` (bool=False)
         `...`
 
     Initialise Config() with exactly the same args and run the training.
@@ -61,7 +63,7 @@ def quick_start(state_cfg: tuple[str|float|int, ...], **config_paras):
         if cfg.required_ortho > len(cfg.ortho_psi):
             prev_cfg = current_cfg.copy()
             prev_cfg[1] = cfg.principle_n - 1
-            print(f"Must determine lower states before training {state_name(cfg)}")
+            print(f"\nMust determine lower states before training {state_name(cfg)}")
             recursion(prev_cfg)
 
         cfg = config(current_cfg)
@@ -79,7 +81,29 @@ if __name__ == "__main__":
     #run_experiment(Config(state_cfg = ("He", "2", "p", "^1"), steps = 2000))
     #run_experiment(Config(state_cfg = ("He", "3", "d", "^3"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
     #run_experiment(Config(state_cfg = ("He", "2", "s", "^1"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
-    quick_start(state_cfg = ("He", "3", "s", "^1"), steps = 1600, loss_function=sampling_and_loss.hybrid_loss, core_prob=0.5, ortho_punishment=2, save_plot=True, show_plot=False)
-    #quick_start(state_cfg = ("He", "1", "s", "^1"), steps = 1600, loss_function=sampling_and_loss.hybrid_loss, core_prob=0.5, save_plot=True, show_plot=False)
-    #quick_start(state_cfg = ("He", "3", "s", "^3"), steps = 1600, loss_function=sampling_and_loss.hybrid_loss, core_prob=0.5, save_plot=True, show_plot=False)
-    #quick_start(state_cfg = ("He", "4", "p", "^1"), steps = 1600, loss_function=sampling_and_loss.hybrid_loss, core_prob=0.5, save_plot=True, show_plot=False)
+    """quick_start(state_cfg = ("He", "3", "s", "^1"), 
+                steps = 1600, 
+                loss_function=sampling_and_loss.hybrid_loss, 
+                ortho_puni_adaptivity=True, core_prob=0.5, 
+                save_plot=True, 
+                show_plot=False)"""
+    """quick_start(state_cfg = ("He", "5", "d", "^3"), 
+                steps = 1600, 
+                loss_function=sampling_and_loss.hybrid_loss, 
+                ortho_puni_adaptivity=True, core_prob=0.5, 
+                save_plot=True, 
+                show_plot=False)"""
+    """quick_start(state_cfg = ("He", "3", "s", "^3"), 
+                steps = 1600, 
+                loss_function=sampling_and_loss.hybrid_loss, 
+                ortho_puni_adaptivity=True, 
+                core_prob=0.5, 
+                save_plot=True, 
+                show_plot=False)"""
+    quick_start(state_cfg = ("He", "4", "p", "^1"), 
+                steps = 1600, 
+                loss_function=sampling_and_loss.hybrid_loss, 
+                ortho_puni_adaptivity=False, 
+                core_prob=0.5, 
+                save_plot=True, 
+                show_plot=False)
