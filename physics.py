@@ -1,7 +1,6 @@
 import torch
 
 from algebra import solid_R_L
-from reference_values import *
 
 
 def decay_ansatz(alphas, NN):

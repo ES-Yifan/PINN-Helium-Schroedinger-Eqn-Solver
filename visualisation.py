@@ -5,7 +5,7 @@ from pathlib import Path
 from reference_values import exact_energy, NUCLEI, SHELLS, ORBITS, MULTIPLETS
 
 def plot_results(electrons, radial_pairs, E_mc, energy_hist, cfg, trained_E, other_references:dict[str, float],percentile=92):
-    """Visualize 3D 1s2s cloud, (r1, r2) nodal line, and triplet energy convergence."""
+    """Visualise the result, including 3D elctron cloud, joint prob, and covergence curve."""
 
     print(f"\nPINN E = {trained_E:.6f} Ha | MC <E> = {E_mc:.6f} Ha | Exact value = {exact_energy(cfg)}")
 

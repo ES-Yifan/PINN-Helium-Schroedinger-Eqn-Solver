@@ -28,7 +28,8 @@ def exact_energy(cfg):
     caller_name = Path(caller.f_code.co_filename).name
     if caller_name != "visualisation.py": 
         raise RuntimeError(f"Exact energy values have been leaked into {caller_name}")
-        
+    del frame
+    
     __EXACT_ENERGIES = {
         "H": {
             "1": {

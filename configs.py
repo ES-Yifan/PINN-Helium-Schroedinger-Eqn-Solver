@@ -25,7 +25,7 @@ class Config:
     ortho_loss_function: Callable = sampling_and_loss.ortho_loss
     ortho_punishment: float = 0.4
     ortho_puni_adaptivity: bool = False
-    ortho_puni_adaptor: Callable = lambda cfg: 125/(52*cfg.principle_n+-45*cfg.required_ortho-37)
+    ortho_puni_adaptor: Callable = lambda cfg: 125/(52*cfg.principle_n-45*cfg.required_ortho-37)
     
     # Sampling
     batch_size: int = 1024

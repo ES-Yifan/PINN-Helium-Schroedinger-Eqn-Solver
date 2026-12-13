@@ -87,7 +87,7 @@ def rayleigh_loss(psi_sys, E, improved_grad=True, eps=EPS):
     H_exp_detach = H_exp.detach()
     if not improved_grad:
         return H_exp + (E - H_exp_detach)**2.0
-    return rayleigh_grad(psi, Hpsi, H_exp_detach, w, norm) + (E - H_exp)**2.0
+    return rayleigh_grad(psi, Hpsi, H_exp_detach, w, norm) + (E - H_exp_detach)**2.0
 
 
 def dirichlet_loss(psi_sys, E, eps=EPS):
