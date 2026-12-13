@@ -1,10 +1,9 @@
 import torch
 import copy
 
-from reference_values import exact_energy
-from configs import Config, convert_state_cfg
+from configs import Config
 from pinn import train_pinn
-from visualisation import plot_results, state_name
+from visualisation import plot_results, state_name, print_intro
 from verification import sample_after_solution, monte_carlo_energy
 import sampling_and_loss
 
@@ -14,20 +13,15 @@ def run_experiment(cfg : Config | None = None):
     """Basic framework of the training/verification/visualisation process"""
     cfg = cfg or Config()
     torch.manual_seed(cfg.seed)
-    print(f"\nNow training for state {state_name(cfg)}, Exact_energy = {exact_energy(cfg)}." 
-          f"\nLoss function: {cfg.loss_function.__name__}; ortho_punishment = {cfg.ortho_punishment}")
+    print_intro(cfg)
+
     model, energy_hist = train_pinn(cfg)
     with torch.no_grad():
         x_mc, electrons, radial_pairs = sample_after_solution(model,cfg)
     E_mc = monte_carlo_energy(model, x_mc)
-    a1, a2 = model.alphas
-    print(f"\nPINN E = {model.E.item():.6f} Ha | MC <E> = {E_mc:.6f} Ha | Exact value = {exact_energy(cfg)}")
-    print(f"Learned decay scales: alpha1 = {a1.item():.3f}, alpha2 = {a2.item():.3f}")
 
-    plot_results(electrons, radial_pairs, energy_hist, cfg, float(model.E), 
-                 {"PINN Energy": model.E.item(),
-                  "Exact Energy":exact_energy(cfg), 
-                   r"$\langle E \rangle_{mc}$":E_mc})
+    plot_results(electrons, radial_pairs, E_mc, energy_hist, cfg, float(model.E), 
+                 other_references={r"$\langle E \rangle_{mc}$":E_mc,})
     
     return copy.deepcopy(model.requires_grad_(False))
 
@@ -45,6 +39,7 @@ def quick_start(state_cfg: tuple[str|float|int, ...], **config_paras):
         `show_plot`: (bool)
         `output_dir`: (str = "outputs")
         `ortho_puni_adaptivity` (bool=False)
+        `init_E_adaptivity` (bool=False)
         `...`
 
     Initialise Config() with exactly the same args and run the training.
@@ -76,32 +71,35 @@ def quick_start(state_cfg: tuple[str|float|int, ...], **config_paras):
 
 if __name__ == "__main__":
 
-
     #run_experiment(Config(state_cfg = ("He", "1", "s", "^1"), steps = 2000))
     #run_experiment(Config(state_cfg = ("He", "2", "p", "^1"), steps = 2000))
     #run_experiment(Config(state_cfg = ("He", "3", "d", "^3"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
     #run_experiment(Config(state_cfg = ("He", "2", "s", "^1"), steps = 800, loss_function=sampling_and_loss.rayleigh_loss, core_prob= 0.5))
-    """quick_start(state_cfg = ("He", "3", "s", "^1"), 
+    """    quick_start(state_cfg = ("He", "3", "s", "^1"), 
                 steps = 1600, 
+                init_E_adaptivity = False,
                 loss_function=sampling_and_loss.hybrid_loss, 
                 ortho_puni_adaptivity=True, core_prob=0.5, 
                 save_plot=True, 
                 show_plot=False)"""
-    """quick_start(state_cfg = ("He", "5", "d", "^3"), 
+    quick_start(state_cfg = ("He", "5", "d", "^3"), 
                 steps = 1600, 
+                init_E_adaptivity = False,
                 loss_function=sampling_and_loss.hybrid_loss, 
-                ortho_puni_adaptivity=True, core_prob=0.5, 
+                ortho_puni_adaptivity=False, core_prob=0.5, 
                 save_plot=True, 
-                show_plot=False)"""
-    """quick_start(state_cfg = ("He", "3", "s", "^3"), 
+                show_plot=False)
+    quick_start(state_cfg = ("He", "3", "s", "^3"), 
                 steps = 1600, 
+                init_E_adaptivity = False,
                 loss_function=sampling_and_loss.hybrid_loss, 
-                ortho_puni_adaptivity=True, 
+                ortho_puni_adaptivity=False, 
                 core_prob=0.5, 
                 save_plot=True, 
-                show_plot=False)"""
+                show_plot=False)
     quick_start(state_cfg = ("He", "4", "p", "^1"), 
                 steps = 1600, 
+                init_E_adaptivity = False,
                 loss_function=sampling_and_loss.hybrid_loss, 
                 ortho_puni_adaptivity=False, 
                 core_prob=0.5, 

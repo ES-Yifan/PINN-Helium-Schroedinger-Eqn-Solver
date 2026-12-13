@@ -11,8 +11,9 @@ class Config:
     device: torch.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     hidden_dim: int = 64
     init_E : float = -2.4
+    init_E_adaptivity: bool = False
     init_raw_alpha1: float = 0.0 
-    init_raw_delta_alpha: float  = -0.2
+    init_raw_delta_alpha: float  = -0.2 
     # Distinct positive decay rates (alpha2 > alpha1 > 0) prevent psi == 0 collapse
     # Initial alpha1 ~ 0.9; Initial alpha2 ~ 1.6
 
@@ -69,6 +70,13 @@ class Config:
                              or 1.0))
                                                        
         object.__setattr__(self,"ortho_punishment", round(ortho_adjust*self.ortho_punishment,2))
+
+        #adaptive initial energy
+        if self.init_E_adaptivity:
+            E_ionisation = -0.5 * self.Z**2
+            E_lower_bound = max([model.E.item() for model in self.ortho_psi]+[-(self.Z-0.3)**2])
+            object.__setattr__(self, "init_E", round(0.40*E_ionisation+0.60*E_lower_bound,2))
+
         
 
 

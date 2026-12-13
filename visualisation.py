@@ -4,10 +4,12 @@ from pathlib import Path
 
 from reference_values import exact_energy, NUCLEI, SHELLS, ORBITS, MULTIPLETS
 
-def plot_results(electrons, radial_pairs, energy_hist, cfg, trained_E, references:dict[str, float],percentile=92):
+def plot_results(electrons, radial_pairs, E_mc, energy_hist, cfg, trained_E, other_references:dict[str, float],percentile=92):
     """Visualize 3D 1s2s cloud, (r1, r2) nodal line, and triplet energy convergence."""
 
-    references["PINN Energy"] = trained_E
+    print(f"\nPINN E = {trained_E:.6f} Ha | MC <E> = {E_mc:.6f} Ha | Exact value = {exact_energy(cfg)}")
+
+    references = {"PINN Energy": trained_E, "Exact Energy": exact_energy(cfg)} | other_references
 
     r_max = max(5, int(np.ceil(np.percentile(radial_pairs, percentile))))
 
@@ -51,21 +53,21 @@ def plot_results(electrons, radial_pairs, energy_hist, cfg, trained_E, reference
     )
     ax1.set_box_aspect((1, 1, 1))
     ax1.set_title(
-        fr"$\overline{{\text{{3D }} {state_name(cfg)} \text{{ Electron Cloud    }}}}$",
-          fontsize=11.3, loc="left", pad=8
+        fr"$\overline{{\text{{3D }} \text{{ Electron Cloud        }}}}$",
+          fontsize=11.3, loc="left", pad=8, y=0.97
     )
 
     ax1.view_init(elev=26, azim=13)
 
     #colourbar
-    cax = ax1.inset_axes([0.5, -0.06, 0.35, 0.01])
+    cax = ax1.inset_axes([0.5, -0.04, 0.35, 0.01])
     fig.colorbar(
         sc, ax=ax1, cax=cax, 
         orientation='horizontal', aspect = 120, extend='max',
         boundaries=np.linspace(0, r_max, 256), 
         ticks=range(0, r_max, int(r_max/4)))
 
-    ax1.text2D(0.47, -0.06 + 0.01 / 2, 
+    ax1.text2D(0.47, -0.04 + 0.01 / 2, 
                "Radius/Bohr", transform=ax1.transAxes,
                 ha='right', va='center', 
                 fontsize=11)
@@ -98,7 +100,7 @@ def plot_results(electrons, radial_pairs, energy_hist, cfg, trained_E, reference
     cbar2.ax.set_xlabel("$P$")
 
     ax2.set_title(
-        fr"$\overline{{{state_name(cfg)} \text{{ Joint Radial Density }} P(r_1, r_2)\text{{    }}}}$",
+        fr"$\overline{{\text{{ Joint Radial Density }} P(r_1, r_2)\text{{        }}}}$",
         loc="left", fontsize=10, pad=6
     )
 
@@ -125,7 +127,7 @@ def plot_results(electrons, radial_pairs, energy_hist, cfg, trained_E, reference
 
     ax3.grid(alpha=0.3)
 
-    ax3.set_title(r"$\overline{\text{Eigenvalue Convergence    }}$", loc="left", fontsize=10, pad=6)
+    ax3.set_title(r"$\overline{\text{Eigenvalue Convergence        }}$", loc="left", fontsize=10, pad=6)
 
     #_____________________________________________________________
     # 4. Descriptions
@@ -137,12 +139,12 @@ def plot_results(electrons, radial_pairs, energy_hist, cfg, trained_E, reference
     exact_E_str = f'{exact_E:.6f}' if exact_E else "N/A"
     err_str = ("N/A" if exact_E is None
                else f"{abs(trained_E - exact_E):.6f}" 
-                    f"({abs(trained_E - exact_E) / abs(exact_E) * 100:.4f}%)")
+                    f" ({abs(trained_E - exact_E) / abs(exact_E) * 100:.4f}%)")
     ortho_str = cfg.ortho_punishment or "N/A"
 
     text = (fr"${{{state_name(cfg)}}}$. {cfg.steps} steps, {cfg.loss_function.__name__}, ortho_punishment={ortho_str},""\n"
-            f"sampled by {cfg.radial_distribution.name}(batch_size={cfg.batch_size}, core_prob={cfg.core_prob})\n"
-            fr"Energy: init={cfg.init_E:.6f}, trained={trained_E:.6f}, exact={exact_E_str}, error={err_str}""\n\n"
+            f"sampled by {cfg.radial_distribution.name}(batch_size={cfg.batch_size}, core_prob={cfg.core_prob})""\n"
+            fr"Energy: init={cfg.init_E:.2f}, trained={trained_E:.6f}, exact={exact_E_str}, error={err_str}""\n\n"
             "(c) Emushi Sakuraba (2026)")
 
     description.text(
@@ -154,9 +156,17 @@ def plot_results(electrons, radial_pairs, energy_hist, cfg, trained_E, reference
     #_____________________________________________________________
     # 5. Title
 
-    fig.suptitle(r"Results:", fontweight="semibold", x=0.02, ha='left')
-
-
+    fig.text(0.3, 0.984, 
+             fr"${state_name(cfg)}$""\n\n",
+            fontsize=13, fontweight="ultralight", ha='left', va="top", color="#444444")
+    fig.text(0.3, 0.956, 
+             rf"$_{{{{\text{{Trained }} E={trained_E:.6f}\, \mathrm{{Ha}}}}}}$",
+            fontsize=13, fontweight="ultralight", ha='left', va="top", color="#444444")
+    fig.text(0.03, 0.99, 
+             fr"$\left(\frac{{1}}{{r_{{12}}}} - \frac{{{int(cfg.Z)}}}{{r_{{1}}}} - \frac{{{int(cfg.Z)}}}{{r_{{2}}}}\right)\,\psi-\frac{{1}}{{2}}\left(\text{{∇}}_1^2+\text{{∇}}_2^2\right)\,\psi=E\psi$"
+             +(" "*1)+"\n"
+             r"$_\text{Physics-Informed Neural Network}$",
+            fontsize=13, fontweight="ultralight", va="top",bbox=dict(boxstyle="square,pad=0.6",fc="#D39FB7D2", linewidth=0, alpha=0.2), ha='left',color="#444444")
     #=============================================================
     # Save and Show
 
@@ -183,6 +193,10 @@ def print_log(step, loss, E, cfg):
     f"Step {step:4d} | Loss: {loss: 7f} | "
     f"E: {E:.6f} Ha | E_err: {((E-E_exact) if E_exact
                                             else float("nan")) : 6f}")
+
+def print_intro(cfg):
+    print(f"\nNow training for state {state_name(cfg)}, Exact_energy = {exact_energy(cfg)}." 
+        f"\nLoss function: {cfg.loss_function.__name__}; init_E = {cfg.init_E}, ortho_punishment = {cfg.ortho_punishment}")
 
 ################################################################
 
