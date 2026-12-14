@@ -39,9 +39,9 @@ where $\phi(\vec{r_a},\vec{r_b})$ is $R_L(\vec{r_a}) g(\vec{r_a},\vec{r_b}) e^{-
 
 --------------------------------------------------------------
 
-There are multiple types of loss functions to choose from (`rms_loss`, `weighted_rms_loss`, `rayleigh_loss`, `dirichlet_loss`, `hybrid_loss`), where the last three are also based on variational method. The `hybrid_loss` is this most accurate as far as I have tested, and is the default
+There are multiple types of loss functions to choose from (`Psi.rms_loss`, `.weighted_rms_loss`, `.rayleigh_loss`, `.hybrid_loss`), where the last two are also based on variational method. The `hybrid_loss` is this most accurate as far as I have tested, and is the default
 
-In additon, the code uses `ortho_loss` to compute higher excited states where there is degeneracy.
+In additon, the code uses an orthogonal loss function (`Psi.__mul__`) to compute higher excited states where there is degeneracy.
 
 --------------------------------------------------------------
 
