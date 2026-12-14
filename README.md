@@ -1,3 +1,33 @@
+**Samples**
+
+$\rm{He}$ $\rm{1s^2}$  $^1S$ ---- Trained E: $-2.903723$ $\rm{Ha}$ ($0.000001$ $\rm{Ha}$ from exact value)
+![fig1](./outputs/He_1s1s_1S__-2.903723.png)
+
+
+$\rm{He}$ $\rm{1s3d}$  $^3D$ ---- Trained E: $-2.055632$ $\rm{Ha}$ ($0.000004$ $\rm{Ha}$ from exact value)
+![fig2](./outputs/He_1s3d_3D__-2.055632.png)
+
+
+$\rm{He}$ $\rm{1s4d}$  $^3D$ ---- Trained E: $-2.030210$ $\rm{Ha}$ ($0.001079$ $\rm{Ha}$ from exact value)
+![fig3](./outputs/He_1s4d_3D__-2.030210.png)
+
+
+$\rm{He}$ $\rm{1s3p}$  $^1P$ ---- Trained E: $-2.055003$ $\rm{Ha}$ ($0.000143$ $\rm{Ha}$ from exact value)
+![fig4](./outputs/He_1s3p_1P__-2.055003.png)
+
+
+$\rm{He}$ $\rm{1s2s}$  $^1S$ ---- Trained E: $-2.145960$ $\rm{Ha}$ ($0.000014$ $\rm{Ha}$ from exact value)
+![fig4](./outputs/He_1s2s_1S__-2.145960.png)
+
+
+$\rm{He}$ $\rm{1s3s}$  $^1S$ ---- Trained E: $-2.056462$ $\rm{Ha}$ ($0.002968$ $\rm{Ha}$ from exact value)
+![fig4](./outputs/He_1s3s_1S__-2.058304.png)
+
+
+--------------------------------------------------------------
+
+**Introduction**
+
 This is a Physics-Informed Neural Network (PINN) based on PyTorch that trains wavefunction models to solve Schrödinger equation within Helium-like atoms/ions.
 
 It works on various states $1\mathrm{s}nL$ with different atomic numbers ($Z$, `Config.Z`), principle quantum numbers ($n$, `Config.principle_n`), total angular momenta ($L$, `Config.L`), or spin multiplicities ($1$ or $3$, `Config.symmetry` (`=-1` or `=+1`)). Yet, it only supports $L_z = 0$ case.
@@ -26,30 +56,6 @@ You can run the code simply by using the `quick_start()` in `main.py`, which has
 
 --------------------------------------------------------------
 
-**Samples**
-
-$\rm{He}$ $\rm{1s^2}$  $^1S$ ---- Trained E: $-2.903723$ $\rm{Ha}$ ($0.000001$ $\rm{Ha}$ from exact value)
-![fig1](./outputs/He_1s1s_1S__-2.903723.png)
-
-
-$\rm{He}$ $\rm{1s3d}$  $^3D$ ---- Trained E: $-2.055632$ $\rm{Ha}$ ($0.000004$ $\rm{Ha}$ from exact value)
-![fig2](./outputs/He_1s3d_3D__-2.055632.png)
-
-
-$\rm{He}$ $\rm{1s4d}$  $^3D$ ---- Trained E: $-2.030210$ $\rm{Ha}$ ($0.001079$ $\rm{Ha}$ from exact value)
-![fig3](./outputs/He_1s4d_3D__-2.030210.png)
-
-
-$\rm{He}$ $\rm{1s3p}$  $^1P$ ---- Trained E: $-2.055003$ $\rm{Ha}$ ($0.000143$ $\rm{Ha}$ from exact value)
-![fig4](./outputs/He_1s3p_1P__-2.055003.png)
-
-$\rm{He}$ $\rm{1s2s}$  $^1S$ ---- Trained E: $-2.145960$ $\rm{Ha}$ ($0.000014$ $\rm{Ha}$ from exact value)
-![fig4](./outputs/He_1s2s_1S__-2.145960.png)
-
-$\rm{He}$ $\rm{1s3s}$  $^1S$ ---- Trained E: $-2.056462$ $\rm{Ha}$ ($0.002968$ $\rm{Ha}$ from exact value)
-![fig4](./outputs/He_1s3s_1S__-2.058304.png)
-
---------------------------------------------------------------
 
 **Environment**
 
