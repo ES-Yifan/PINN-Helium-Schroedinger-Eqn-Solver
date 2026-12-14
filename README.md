@@ -39,9 +39,9 @@ where $\phi(\vec{r_a},\vec{r_b})$ is $R_L(\vec{r_a}) g(\vec{r_a},\vec{r_b}) e^{-
 
 --------------------------------------------------------------
 
-There are multiple types of loss functions to choose from (`Psi.rms_loss`, `.weighted_rms_loss`, `.rayleigh_loss`, `.hybrid_loss`), where the last two are also based on variational method. The `hybrid_loss` is this most accurate as far as I have tested, and is the default
+There are multiple types of loss functions to choose from (`Psi.rms_loss`, `.weighted_rms_loss`, `.rayleigh_loss`, `.hybrid_loss`), where the last two are also based on variational method. The `.hybrid_loss` is this most accurate as far as I have tested, and is the default
 
-In additon, the code uses an orthogonal loss function (`Psi.__mul__`) to compute higher excited states where there is degeneracy.
+In additon, the code uses an orthogonal loss function (`Psi.__mul__`) to compute higher excited states where there is degeneracy. You can adjust the `Config.ortho_punishment` to control how impactive orthogonality is in the training process. You can also set `Config.ortho_puni_adaptivity` to `True` to let `.ortho_punishment` adapt to the conditions.
 
 --------------------------------------------------------------
 
@@ -50,7 +50,7 @@ After training, the code will generate a Metropolis-Hastings sample of electron 
 --------------------------------------------------------------
 
 The configuration of an experiment is stored in a `Config` instance. You will provide a `state_cfg` argument in `Config()` to specify the physics conditons. The `state_cfg` argument is a quadruple of (nucleus, principle n, orbit, multiplet).
-You can also toggle other arguments to edit the training method. (refer to `configs.py`)
+You can also toggle other arguments to edit the training method, such as `init_E`, `steps`, `batch_size`, etc. (refer to `configs.py`.)
 
 You can run the code simply by using the `quick_start()` in `main.py`, which has built-in initialisation of `Config` and automatically determines necessary orthogonal states before training the specifed one. You can customise the configurations by changing its arguments the same way you change those in `Config()`.
 
