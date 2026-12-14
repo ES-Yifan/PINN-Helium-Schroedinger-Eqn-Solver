@@ -4,7 +4,7 @@ import torch.nn.functional as F
 from reference_values import EPS
 
 
-def non_zero_radii(x, eps=EPS):
+def radii(x, eps=EPS):
     """Avoid zero-division by r"""
     r1 = torch.linalg.norm(x[:, :3], dim=-1).clamp_min(eps)
     r2 = torch.linalg.norm(x[:, 3:], dim=-1).clamp_min(eps)

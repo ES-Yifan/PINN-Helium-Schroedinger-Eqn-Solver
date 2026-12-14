@@ -36,11 +36,14 @@ class Config:
     ortho_psi: tuple[torch.nn.Module, ...] = tuple()
 
     # Monte Carlo Sampling
-    n_walkers: int = 4000
-    burn_in: int = 1000
-    n_snaps: int = 6
-    thin: int = 25
+    mc_walkers: int = 4000
+    mc_burn_in_steps: int = 1000
+    mc_snaps: int = 6
+    mc_thin: int = 25
     mc_step_size: float = 0.9
+    mc_target_acc: float = 0.45
+    mc_adaptive_rate: float = 0.05 
+    mc_step_size_boundaries: tuple = (1e-4, 10.0)
 
     # Misc
     seed: int = 42

@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 
-from algebra import non_zero_radii, softplus_alphas, DDpsi_and_psiDDpsi, vec_pos
+from algebra import radii, softplus_alphas, DDpsi_and_psiDDpsi, vec_pos
 from physics import decay_ansatz, symmetry_ansatz, H_psi, psi_H_psi, energy_V
 from sampling_and_loss import pinn_sample, Psi
 from visualisation import print_log, state_name
@@ -35,7 +35,7 @@ class HeliumPINN(nn.Module):
 
     def forward(self, x):
         ansatz_u = decay_ansatz(self.alphas, self.net)
-        psi = symmetry_ansatz(ansatz_u, self.symmetry, self.L, *vec_pos(x), *non_zero_radii(x))
+        psi = symmetry_ansatz(ansatz_u, self.symmetry, self.L, *vec_pos(x), *radii(x))
         return psi
 
     def system(self, x, log_w = None, obtain_H = True):
@@ -47,7 +47,7 @@ class HeliumPINN(nn.Module):
             return Psi(psi, 0.0, 0.0, log_w)
 
         paras = (psi,
-                 energy_V(self.Z, *non_zero_radii(x)),
+                 energy_V(self.Z, *radii(x)),
                  *DDpsi_and_psiDDpsi(psi, x, create_graph=(log_w is not None)))
         
         return Psi(psi, H_psi(*paras), psi_H_psi(*paras), log_w)

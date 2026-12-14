@@ -5,7 +5,6 @@ from configs import Config
 from pinn import train_pinn
 from visualisation import plot_results, state_name, print_intro
 from verification import sample_after_solution, monte_carlo_energy
-import sampling_and_loss
 
 torch.set_default_dtype(torch.float64)
 
@@ -17,7 +16,7 @@ def run_experiment(cfg : Config | None = None):
 
     model, energy_hist = train_pinn(cfg)
     with torch.no_grad():
-        x_mc, electrons, radial_pairs = sample_after_solution(model,cfg)
+        x_mc, electrons, radial_pairs = sample_after_solution(model, cfg)
     E_mc = monte_carlo_energy(model, x_mc)
 
     plot_results(electrons, radial_pairs, E_mc, energy_hist, cfg, float(model.E), 
@@ -30,10 +29,10 @@ def quick_start(state_cfg: tuple[str|float|int, ...], **config_paras):
     Args:
         `state_cfg`: (tuple) (*element name* (str) or *Z* (float), *shell number* (str or int), *orbit* (`"s"` `"p"` `"d"`...), *multiplet* (`"^1"` or `"^3"`))
         `steps`: (int) *the number of epochs in the training process* 
-        `lost_function`: (Callable = `sampling_and_loss.hybrid_loss`) can also be `sampling_and_loss.rms_loss`, `.weighted_rms_loss`, `rayleigh_loss`, `dirichlet_loss`.
+        `loss_function`: (Callable = `Psi.hybrid_loss`) can also be `sampling_and_loss.rms_loss`, `.weighted_rms_loss`, `rayleigh_loss`, `dirichlet_loss`.
         `ortho_punishment`: (float = 0.4) *how effective the orthogonal loss is*
         `core_prob`: (float = 0.5) (0--1) *the extend to which the sampling focuses on the core area*
-        `batchsize`: (int = 1024) *size of samples*
+        `batch_size`: (int = 1024) *size of samples*
         `init_E` : (float = -2.4) *initial energy*
         `save_plot`: (bool)
         `show_plot`: (bool)
@@ -82,7 +81,7 @@ if __name__ == "__main__":
                 save_plot=True, 
                 show_plot=False)"""
     quick_start(state_cfg = ("He", "5", "d", "^3"), 
-                steps = 10, 
+                steps = 1600, 
                 init_E_adaptivity = False,
                 ortho_puni_adaptivity=False, core_prob=0.5, 
                 save_plot=True, 
