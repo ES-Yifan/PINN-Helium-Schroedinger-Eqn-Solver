@@ -2,7 +2,7 @@ import torch
 from dataclasses import dataclass
 from typing import Callable
 
-import sampling_and_loss
+from sampling_and_loss import Psi, AdaptiveGamma
 from reference_values import NUCLEI, SHELLS, ORBITS, MULTIPLETS
 
 @dataclass(frozen=True)
@@ -21,8 +21,7 @@ class Config:
     # Training
     steps: int = 3500
     lr: float = 3e-3
-    loss_function: Callable = sampling_and_loss.hybrid_loss
-    ortho_loss_function: Callable = sampling_and_loss.ortho_loss
+    loss_function: Callable = Psi.hybrid_loss
     ortho_punishment: float = 0.4
     ortho_puni_adaptivity: bool = False
     ortho_puni_adaptor: Callable = lambda cfg: 125/(52*cfg.principle_n-45*cfg.required_ortho-37)
@@ -61,13 +60,13 @@ class Config:
         #initialise the distribution
         object.__setattr__(self, "radial_distribution",
                             (self.radial_distribution 
-                             or sampling_and_loss.AdaptiveGamma(
+                             or AdaptiveGamma(
                                  self.Z, self.principle_n, self.core_prob, device=self.device)))
 
         #adaptive loss punishment
         ortho_adjust = (self.required_ortho
                         and (self.ortho_puni_adaptor(self)*self.ortho_puni_adaptivity
-                             or 1.0))
+                             or 1))
                                                        
         object.__setattr__(self,"ortho_punishment", round(ortho_adjust*self.ortho_punishment,2))
 

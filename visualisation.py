@@ -159,7 +159,7 @@ def plot_results(electrons, radial_pairs, E_mc, energy_hist, cfg, trained_E, oth
     fig.text(0.3, 0.984, 
              fr"${state_name(cfg)}$""\n\n",
             fontsize=13, fontweight="ultralight", ha='left', va="top", color="#444444")
-    fig.text(0.3, 0.956, 
+    fig.text(0.3, 0.9545, 
              rf"$_{{{{\text{{Trained }} E={trained_E:.6f}\, \mathrm{{Ha}}}}}}$",
             fontsize=13, fontweight="ultralight", ha='left', va="top", color="#444444")
     fig.text(0.03, 0.99, 
