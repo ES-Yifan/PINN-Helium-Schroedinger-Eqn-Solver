@@ -1,0 +1,98 @@
+import torch
+import torch.nn.functional as F
+
+from reference_values import EPS
+from copy import copy
+
+torch.set_default_dtype(torch.float64)
+
+
+
+class Pos:
+    index = {1: 0, 2: 1, 12: 2}
+
+    def __init__(self, x: torch.Tensor, eps=EPS):
+        v1, v2 = x.chunk(2, dim=-1)
+        # shape: (N, 3, D)
+        self.vecs = torch.stack([v1, v2, v2 - v1], dim=-2)
+        # shape: (N, 3)
+        self.radii = torch.linalg.norm(self.vecs, dim=-1).clamp_min(eps)
+
+    def __call__(self, key: int):
+        return self.radii[..., self.index[key]]
+
+    def __getitem__(self, key: int):
+        return self.vecs[..., self.index[key], :]
+
+    def swap(self):
+        new = copy(self)
+        new.vecs = self.vecs[..., [1, 0, 2], :]
+        new.radii = self.radii[..., [1, 0, 2]]
+        return new
+    
+
+def DDpsi_and_psiDDpsi(psi, x, skip_lap = False, create_graph=True):
+    "returns DDpsi and -(Dpsi)^2"
+    grad_psi = torch.autograd.grad(psi.sum(), x, create_graph=True)[0]
+    lap_psi = torch.zeros_like(psi)
+    grad2_psi = grad_psi.pow(2).sum(dim=-1)
+
+    if not skip_lap:
+        for k in range(6):
+            lap_psi = lap_psi + torch.autograd.grad(
+                grad_psi[:, k].sum(), x, create_graph=create_graph, retain_graph=(create_graph or k < 5)
+            )[0][:, k]
+
+    return lap_psi, -grad2_psi
+
+
+
+def energy_V(Z, r: Pos):
+    return -Z / r(1) - Z / r(2) + 1.0 / r(12)
+
+
+def H(psi, V, DD):
+    """Hamiltonian of a Helium-like atom"""
+    h = -0.5 * DD + V * psi
+    return h
+
+
+def solid_R_L(L, pos):
+    """calculate the solid harmonic functions"""
+    x, y, z = pos[:, 0], pos[:, 1], pos[:, 2]
+    r2 = x**2 + y**2 + z**2
+    match L:
+        case 0: return torch.ones_like(z)
+        case 1: return z
+        case 2: return 3.0 * z**2 - r2
+        case 3: return z * (5.0 * z**2 - 3.0 * r2)
+        case _: raise ValueError(f"Unsupported L={L}")
+
+
+def deltas_to_alphas(delta1, delta2, limiter1=0.01, limiter2=0.001):
+    """Ensure distinct positive decay rates (alpha2 > alpha1 > 0) to prevent psi == 0 collapse"""
+    alpha1 = F.softplus(delta1) + limiter1
+    alpha2 = alpha1 + F.softplus(delta2) + limiter2
+    return alpha1, alpha2
+
+
+def decay_ansatz(delta1, delta2, NN):
+    """use exp(-alpha*r) factor to achieve bound conditions at infitity"""
+    alpha1, alpha2 = deltas_to_alphas(delta1, delta2)
+    def ansatz(r:Pos):
+        output = NN(r.radii)
+        u_NN = output[..., 0]
+        g = output[..., 1]
+        u = -alpha1 * r(1) - alpha2 * r(2) + u_NN
+        return g*torch.exp(u)
+    return ansatz
+
+
+def symmetry_ansatz(ansatz, symmetry, L, r: Pos):
+    """Considering symmetry/antisymmetry by swaping r1 and r2, to achieve ansatz psi(r1, r2) = pm psi(r2, r1) for Helium; R_L is introduced to 
+    compute L!=0 states"""
+    phi12 = solid_R_L(L, r[1]) * ansatz(r)
+    phi21 = solid_R_L(L, r[2]) * ansatz(r.swap())
+    psi =  phi12 + symmetry * phi21
+    return psi
+

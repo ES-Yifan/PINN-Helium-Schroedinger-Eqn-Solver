@@ -2,8 +2,12 @@ import torch
 from dataclasses import dataclass
 from typing import Callable
 
-from sampling_and_loss import Psi, AdaptiveGamma
+from loss_functions import Psi
+from sampling_and_pinn import AdaptiveGamma
 from reference_values import NUCLEI, SHELLS, ORBITS, MULTIPLETS
+
+torch.set_default_dtype(torch.float64)
+
 
 @dataclass(frozen=True)
 class Config:
@@ -12,10 +16,12 @@ class Config:
     hidden_dim: int = 64
     init_E : float = -2.4
     init_E_adaptivity: bool = False
-    init_raw_alpha1: float = 0.0 
-    init_raw_delta_alpha: float  = -0.2 
+    init_delta1: float = 0.0 
+    init_delta2: float  = -0.2 
     # Distinct positive decay rates (alpha2 > alpha1 > 0) prevent psi == 0 collapse
-    # Initial alpha1 ~ 0.9; Initial alpha2 ~ 1.6
+    # softplus(delta1) = alpha1 - 0
+    # softplus(delta2) = alpha2 - alpha1 (see algebra_and_physics.deltas_to_alphas)
+    # Initial alpha1 ~ 0.7; Initial alpha2 ~ 1.3
 
 
     # Training

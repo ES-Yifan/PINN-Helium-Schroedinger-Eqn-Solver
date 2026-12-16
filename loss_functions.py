@@ -1,54 +1,18 @@
 import torch
 from reference_values import EPS
 import torch.nn.functional as F
-import torch.distributions as D
 from dataclasses import dataclass
+
+from algebra_and_physics import H
+
+torch.set_default_dtype(torch.float64)
+
 
 
 huber = lambda res: 1024.0 * F.huber_loss(res, torch.zeros_like(res), reduction="mean")
 mean = lambda x: 32.0 * torch.mean(32.0 * x)
 
 # 1024 and 32*32 are to keep the results of older versions which use non-reduced huber_loss with default batch_size=1024
-
-
-
-class AdaptiveGamma(D.MixtureSameFamily):
-    """Dual-scale Gamma mixture adapting to nuclear charge Z and shell n."""
-    def __init__(self, Z, principle_n, core_prob, shape = 3.0, device: torch.device | None = None):
-        beta_c = 1.5 * Z
-        beta_h = max(0.5 * (Z - 1.0) / principle_n, 0.15)
-
-        dtype = torch.get_default_dtype()
-        device = device or torch.get_default_device()
-
-        mix = D.Categorical(
-            probs=torch.tensor([core_prob, 1.0 - core_prob], device=device, dtype=dtype)
-        )
-        comp = D.Gamma(
-            concentration=torch.tensor([shape, shape], device=device, dtype=dtype),
-            rate=torch.tensor([beta_c, beta_h], device=device, dtype=dtype),
-        )
-        super().__init__(mix, comp)
-        self.name = "AdaptiveGamma"
-
-
-def pinn_sample(cfg, eps=EPS):
-    """Sample 6D collocation points and return unnormalized log importance weights."""
-    coords = []
-    log_w = torch.zeros(cfg.batch_size, device=cfg.device)
-
-    for _ in range(2):
-        #radial
-        r = cfg.radial_distribution.sample((cfg.batch_size, 1)).to(cfg.device)
-        #angular
-        direction = torch.randn(cfg.batch_size, 3, device=cfg.device)
-        direction = direction / (torch.linalg.norm(direction, dim=-1, keepdim=True) + eps)
-        coords.append(r * direction)
-
-        log_p_r = cfg.radial_distribution.log_prob(r).squeeze(-1)
-        log_w = log_w + 2.0 * torch.log(r.squeeze(-1) + EPS) - log_p_r
-
-    return torch.cat(coords, dim=-1), log_w
 
 
 def rescale(psi, Fpsi, psiFpsi, log_w, eps=EPS):
@@ -65,11 +29,15 @@ def rescale(psi, Fpsi, psiFpsi, log_w, eps=EPS):
 @dataclass
 class Psi:
     psi: torch.Tensor
-    Hpsi: torch.Tensor
-    psiHpsi: torch.Tensor = 0.0
-    log_w: torch.Tensor = None
+    V: torch.Tensor
+    lap: torch.Tensor
+    minus_squared_grad: torch.Tensor = 0.0
+    log_w: torch.Tensor | None = None
 
     def __post_init__(self, eps=EPS):
+        self.Hpsi = H(self.psi, self.V, self.lap)
+        self.psiHpsi = H(self.psi**2, self.V, self.minus_squared_grad)
+
         if self.log_w is not None:
             self.psi, self.Hpsi, self.psiHpsi, self.w = rescale(
             self.psi, self.Hpsi, self.psiHpsi, self.log_w, eps)
@@ -103,11 +71,11 @@ class Psi:
             = 2 SUM wDpsi/psi(dDpsi/psi-Dpsidpsi/psi^2)
             = ..."""
         with torch.no_grad():
-            H_exp = mean(self.w * self.psi * self.Hpsi) / self.ms   
+            H_exp = mean(self.Hpsi * self.psi * self.w) / self.ms   
             # don't know why accuracy deteriorates when psi*Hpsi is replaced w/ psiHpsi
-        return (H_exp,
-                2.0 * mean(self.w * self.psi * (self.Hpsi.detach() - H_exp * self.psi.detach())) 
-                    / self.ms.detach())
+            dHexp_dpsi = 2.0 * self.w * (self.Hpsi - H_exp * self.psi) / self.ms   
+        return (H_exp, mean(self.psi * dHexp_dpsi))
+    
 
     def rayleigh_loss(self, E, improved_grad=True):
         """Minimize the Rayleigh quotient <H> while tracking E with the expectation value."""
@@ -149,8 +117,8 @@ class Psi:
         w0, w1 = psi0.w, psi1.w
         w01 = torch.sqrt(w0 * w1)
 
-        den0 = mean(w0 * p0**2) + eps
-        den1 = mean(w1 * p1**2) + eps
-        den01 = mean(w01 * p0 * p1)
+        inprod00 = mean(w0 * p0**2) + eps
+        inprod11 = mean(w1 * p1**2) + eps
+        inprod01 = mean(w01 * p0 * p1)
 
-        return (den01**2) / (den0 * den1)
+        return (inprod01**2) / (inprod00 * inprod11)

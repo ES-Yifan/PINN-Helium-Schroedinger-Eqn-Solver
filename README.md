@@ -8,8 +8,8 @@ $\rm{He}$ $\rm{1s3d}$  $^3D$ ---- Trained E: $-2.055632$ $\rm{Ha}$ ($0.000004$ $
 ![fig2](./outputs/He_1s3d_3D__-2.055632.png)
 
 
-$\rm{He}$ $\rm{1s4d}$  $^3D$ ---- Trained E: $-2.030210$ $\rm{Ha}$ ($0.001079$ $\rm{Ha}$ from exact value)
-![fig3](./outputs/He_1s4d_3D__-2.030210.png)
+$\rm{He}$ $\rm{1s4d}$  $^3D$ ---- Trained E: $-2.030228$ $\rm{Ha}$ ($0.001061$ $\rm{Ha}$ from exact value)
+![fig3](./outputs/He_1s4d_3D__-2.030228.png)
 
 
 $\rm{He}$ $\rm{1s3p}$  $^1P$ ---- Trained E: $-2.055003$ $\rm{Ha}$ ($0.000143$ $\rm{Ha}$ from exact value)
@@ -32,10 +32,10 @@ This is a Physics-Informed Neural Network (PINN) based on PyTorch that trains wa
 
 It works on various states $1\mathrm{s}nL$ with different atomic numbers ($Z$, `Config.Z`), principle quantum numbers ($n$, `Config.principle_n`), total angular momenta ($L$, `Config.L`), or spin multiplicities ($1$ or $3$, `Config.symmetry` (`=-1` or `=+1`)). Yet, it only supports $L_z = 0$ case.
 
-The PINN `HeliumPINN` consists of 3 layers and 3 additional parameters (energy eigenvalue $E$ or `.E` and decay rates $\alpha_1, \alpha_2$ dictated by `.raw_alpha1` `.raw_delta_alpha`), and its output includes `u_NN` and `g`, which construct a exponential correction factor $g e^{u_{NN}}$.
+The PINN `HeliumPINN` consists of 3 layers and 3 additional parameters: energy eigenvalue $E$ or `.E` and decay rates $\alpha_1, \alpha_2$. (In the PINN, the actual decay parameters being trained are `.delta1` `.delta2`, which keep $\alpha_1-0$ and $\alpha_2-\alpha_1$ positive, by defining the two differences as `softplus(delta1)` and `softplus(delta2)`.) Its output includes `u_NN` and `g`, which construct a exponential correction factor $g e^{u_{NN}}$.
 
 The ansatz achieves swapping symmetry by adding $\phi(\vec{r_1},\vec{r_2})$ and $\pm \phi(\vec{r_2},\vec{r_1})$ together, 
-where $\phi(\vec{r_a},\vec{r_b})$ is $R_L(\vec{r_a}) g(\vec{r_a},\vec{r_b}) e^{-\alpha_1 r_a - \alpha_2 r_b + u_{NN}(\vec{r_a},\vec{r_b})}$.
+where $\phi(\vec{r_a},\vec{r_b})$ is $R_L(\vec{r_a}) g(r_a, r_b, r_{ab}) e^{-\alpha_1 r_a - \alpha_2 r_b + u_{NN}(r_a, r_b, r_{ab})}$.
 
 --------------------------------------------------------------
 
