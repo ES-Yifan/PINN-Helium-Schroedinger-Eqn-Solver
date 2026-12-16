@@ -12,7 +12,7 @@ def sample_after_solution(model, cfg, burn_in_after_adapt: int = 5):
     eps = torch.finfo(torch.get_default_dtype()).tiny
     log_p_of = lambda x: 2.0 * torch.log(torch.abs(model(Pos(x))).clamp_min(eps))
 
-    x = (1.5 * cfg.principle_n / cfg.Z) * torch.randn(cfg.mc_walkers, 6, device=cfg.device)
+    x = (cfg.principle_n**2 / cfg.Z) * torch.randn(cfg.mc_walkers, 6, device=cfg.device)
     log_p = log_p_of(x)
     x_snaps = []
     step_size = torch.tensor(cfg.mc_step_size, device=cfg.device, dtype=x.dtype)

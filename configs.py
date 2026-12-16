@@ -47,7 +47,7 @@ class Config:
     mc_snaps: int = 6
     mc_thin: int = 25
     mc_step_size: float = 0.9
-    mc_target_acc: float = 0.45
+    mc_target_acc: float = 0.4
     mc_adaptive_rate: float = 0.05 
     mc_step_size_boundaries: tuple = (1e-4, 10.0)
 
