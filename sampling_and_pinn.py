@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 
 import torch.distributions as D
-from algebra_and_physics import Pos, DDpsi_and_psiDDpsi, decay_ansatz, symmetry_ansatz, energy_V
+from algebra_and_physics import Pos, decay_ansatz, symmetry_ansatz, energy_V
 from loss_functions import Psi
 
 torch.set_default_dtype(torch.float64)
@@ -56,16 +56,8 @@ class HeliumPINN(nn.Module):
         psi = symmetry_ansatz(ansatz_u, self.symmetry, self.L, r)
         return psi
 
-    def system(self, x, log_w = None, obtain_H = True):
+    def system(self, r: Pos):
         """Obtain rescaled (psi, Hpsi, psiHpsi, w) in series. will not rescale if log_w == None."""
-        x = x.detach().requires_grad_(True)
-        r = Pos(x)
         psi = self(r)
 
-        if not obtain_H:
-            return Psi(psi, 0.0, 0.0, 0.0, log_w)
-
-        return Psi(psi, 
-                   energy_V(self.Z, r), 
-                   *DDpsi_and_psiDDpsi(psi, x, create_graph=(log_w is not None)),
-                   log_w)
+        return Psi(psi, r, energy_V(self.Z, r))

@@ -8,8 +8,8 @@ $\rm{He}$ $\rm{1s3d}$  $^3D$ ---- Trained E: $-2.055632$ $\rm{Ha}$ ($0.000004$ $
 ![fig2](./outputs/He_1s3d_3D__-2.055632.png)
 
 
-$\rm{He}$ $\rm{1s4d}$  $^3D$ ---- Trained E: $-2.030228$ $\rm{Ha}$ ($0.001061$ $\rm{Ha}$ from exact value)
-![fig3](./outputs/He_1s4d_3D__-2.030228.png)
+$\rm{He}$ $\rm{1s4d}$  $^3D$ ---- Trained E: $-2.030311$ $\rm{Ha}$ ($0.000978$ $\rm{Ha}$ from exact value)
+![fig3](./outputs/He_1s4d_3D__-2.030311.png)
 
 
 $\rm{He}$ $\rm{1s3p}$  $^1P$ ---- Trained E: $-2.055003$ $\rm{Ha}$ ($0.000143$ $\rm{Ha}$ from exact value)
@@ -20,8 +20,8 @@ $\rm{He}$ $\rm{1s2s}$  $^1S$ ---- Trained E: $-2.145960$ $\rm{Ha}$ ($0.000014$ $
 ![fig4](./outputs/He_1s2s_1S__-2.145960.png)
 
 
-$\rm{He}$ $\rm{1s3s}$  $^1S$ ---- Trained E: $-2.056462$ $\rm{Ha}$ ($0.002968$ $\rm{Ha}$ from exact value)
-![fig4](./outputs/He_1s3s_1S__-2.058304.png)
+$\rm{He}$ $\rm{1s4f}$  $^1F$ ---- Trained E: $-2.031162$ $\rm{Ha}$ ($0.000093$ $\rm{Ha}$ from exact value)
+![fig4](./outputs/He_1s4f_1F__-2.031162.png)
 
 
 --------------------------------------------------------------

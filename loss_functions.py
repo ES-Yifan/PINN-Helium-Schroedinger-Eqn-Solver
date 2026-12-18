@@ -2,8 +2,9 @@ import torch
 from reference_values import EPS
 import torch.nn.functional as F
 from dataclasses import dataclass
+from functools import cached_property
 
-from algebra_and_physics import H
+from algebra_and_physics import H, Pos
 
 torch.set_default_dtype(torch.float64)
 
@@ -15,34 +16,43 @@ mean = lambda x: 32.0 * torch.mean(32.0 * x)
 # 1024 and 32*32 are to keep the results of older versions which use non-reduced huber_loss with default batch_size=1024
 
 
-def rescale(psi, Fpsi, psiFpsi, log_w, eps=EPS):
-    "rescale to make psi_max = 1. return[-1] is w_eff instead of log_w "
-    psi_scale = psi.detach().abs().max() + eps
-    psi_n, Fpsi_n, psi_nFpsi_n = psi / psi_scale, Fpsi / psi_scale, psiFpsi / psi_scale**2
 
-    log_scale = (log_w + torch.log(psi_n.detach()**2 + eps)).max()
-    w_eff = torch.exp(log_w - log_scale)
-    
-    return psi_n, Fpsi_n, psi_nFpsi_n, w_eff
 
 
 @dataclass
 class Psi:
     psi: torch.Tensor
+    r: Pos
     V: torch.Tensor
-    lap: torch.Tensor
-    minus_squared_grad: torch.Tensor = 0.0
-    log_w: torch.Tensor | None = None
+
+    def rescale(self, eps=EPS):
+        psi_max = self.psi.detach().abs().max() + eps
+        psi_n = self.psi / psi_max
+
+        with torch.no_grad():
+            log_scale = (self.r.log_w + torch.log(psi_n**2 + eps)).max() 
+            w = torch.exp(self.r.log_w - log_scale)
+
+        self.psi = psi_n
+        self.w = w
 
     def __post_init__(self, eps=EPS):
-        self.Hpsi = H(self.psi, self.V, self.lap)
-        self.psiHpsi = H(self.psi**2, self.V, self.minus_squared_grad)
+        if self.r.log_w is not None:
+            self.rescale(eps)
 
-        if self.log_w is not None:
-            self.psi, self.Hpsi, self.psiHpsi, self.w = rescale(
-            self.psi, self.Hpsi, self.psiHpsi, self.log_w, eps)
             self.ms = mean(self.w * self.psi**2) + eps
             self.rms = torch.sqrt(self.ms)
+
+
+    @cached_property
+    def Hpsi(self):    
+        lap= self.r.DD(self.psi)
+        return H(self.psi, self.V, lap)
+
+    @cached_property
+    def psiHpsi(self):
+        minus_squared_grad = self.r.minus_squared_D(self.psi)
+        return H(self.psi**2, self.V, minus_squared_grad)
 
 #Loss functions:
 
@@ -115,10 +125,8 @@ class Psi:
         """Compute normalised squared overlap. """
         p0, p1 = psi0.psi, psi1.psi
         w0, w1 = psi0.w, psi1.w
-        w01 = torch.sqrt(w0 * w1)
 
-        inprod00 = mean(w0 * p0**2) + eps
-        inprod11 = mean(w1 * p1**2) + eps
-        inprod01 = mean(w01 * p0 * p1)
+        inprod01 = mean(torch.sqrt(w0 * w1) * (p0 * p1))
 
-        return (inprod01**2) / (inprod00 * inprod11)
+        return (inprod01**2) / (psi0.ms * psi1.ms + eps)
+        #additional eps is added despite the original one in .ms

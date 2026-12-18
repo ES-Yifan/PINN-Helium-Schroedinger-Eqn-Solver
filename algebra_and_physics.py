@@ -11,8 +11,12 @@ torch.set_default_dtype(torch.float64)
 class Pos:
     index = {1: 0, 2: 1, 12: 2}
 
-    def __init__(self, x: torch.Tensor, eps=EPS):
-        v1, v2 = x.chunk(2, dim=-1)
+    def __init__(self, x: torch.Tensor, log_w = None, eps=EPS):
+
+        self.x = x.detach().requires_grad_(True)
+        self.log_w = log_w
+
+        v1, v2 = self.x.chunk(2, dim=-1)
         # shape: (N, 3, D)
         self.vecs = torch.stack([v1, v2, v2 - v1], dim=-2)
         # shape: (N, 3)
@@ -29,22 +33,27 @@ class Pos:
         new.vecs = self.vecs[..., [1, 0, 2], :]
         new.radii = self.radii[..., [1, 0, 2]]
         return new
-    
 
-def DDpsi_and_psiDDpsi(psi, x, skip_lap = False, create_graph=True):
-    "returns DDpsi and -(Dpsi)^2"
-    grad_psi = torch.autograd.grad(psi.sum(), x, create_graph=True)[0]
-    lap_psi = torch.zeros_like(psi)
-    grad2_psi = grad_psi.pow(2).sum(dim=-1)
+    __invert__ = swap
 
-    if not skip_lap:
-        for k in range(6):
-            lap_psi = lap_psi + torch.autograd.grad(
-                grad_psi[:, k].sum(), x, create_graph=create_graph, retain_graph=(create_graph or k < 5)
-            )[0][:, k]
+    def D(self, psi, create_graph=True):
+        return torch.autograd.grad(psi.sum(), self.x, create_graph=create_graph)[0]
 
-    return lap_psi, -grad2_psi
+    def DD(self, psi, skip_lap = False, create_graph=True):
+        grad_psi = self.D(psi)
+        lap_psi  = torch.zeros_like(psi)
 
+        if not skip_lap:
+            for k in range(6):
+                lap_psi = lap_psi + torch.autograd.grad(
+                    grad_psi[:, k].sum(), self.x, create_graph=create_graph, retain_graph=(create_graph or k < 5)
+                )[0][:, k]
+
+        return lap_psi
+
+    def minus_squared_D(self, psi):
+        grad_psi = torch.autograd.grad(psi.sum(), self.x, create_graph=True)[0]
+        return -grad_psi.pow(2).sum(dim=-1)
 
 
 def energy_V(Z, r: Pos):

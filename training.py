@@ -1,13 +1,14 @@
 import torch
 
 from sampling_and_pinn import HeliumPINN
+from algebra_and_physics import Pos
 from visualisation import print_log, state_name
 from reference_values import EPS
 
 torch.set_default_dtype(torch.float64)
 
 
-def pinn_sample(cfg, eps=EPS):
+def pinn_sample(cfg, eps=EPS) -> Pos:
     """Sample 6D collocation points and return unnormalized log importance weights."""
     coords = []
     log_w = torch.zeros(cfg.batch_size, device=cfg.device)
@@ -23,7 +24,7 @@ def pinn_sample(cfg, eps=EPS):
         log_p_r = cfg.radial_distribution.log_prob(r).squeeze(-1)
         log_w = log_w + 2.0 * torch.log(r.squeeze(-1) + EPS) - log_p_r
 
-    return torch.cat(coords, dim=-1), log_w
+    return Pos(torch.cat(coords, dim=-1), log_w)
 
 
 def train_pinn(cfg):
@@ -46,25 +47,26 @@ def train_pinn(cfg):
         ortho_punishment = cfg.ortho_punishment
         ortho_psi = cfg.ortho_psi
 
-        def total_loss(psi_system, E, sample):
+        def total_loss(psi_system, E, sample_r):
             loss = loss_function(psi_system, E)
             for prev_model in ortho_psi:
                 with torch.no_grad():
-                    psi0_system = prev_model.system(*sample, obtain_H=False)
+                    psi0_system = prev_model.system(sample_r)
                 loss = loss + (psi0_system * psi_system) * ortho_punishment
             return loss
         
     else:
-        total_loss = lambda psi_system, E, sample: cfg.loss_function(psi_system, E)
+        total_loss = lambda psi_system, E, sample_r: cfg.loss_function(psi_system, E)
     
     for step in range(cfg.steps+1):
         optimizer.zero_grad()
 
-        sample = pinn_sample(cfg)
-   
-        psi_system = model.system(*sample)
+        sample_r = pinn_sample(cfg)
+    
+        psi_system = model.system(sample_r)
+        psi_system.Hpsi
         
-        loss = total_loss(psi_system, model.E, sample)
+        loss = total_loss(psi_system, model.E, sample_r)
 
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
