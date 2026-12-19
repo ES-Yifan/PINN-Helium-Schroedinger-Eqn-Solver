@@ -2,9 +2,8 @@ import torch
 from reference_values import EPS
 import torch.nn.functional as F
 from dataclasses import dataclass
-from functools import cached_property
 
-from algebra_and_physics import H, Pos
+from algebra_and_physics import Psi
 
 torch.set_default_dtype(torch.float64)
 
@@ -20,39 +19,18 @@ mean = lambda x: 32.0 * torch.mean(32.0 * x)
 
 
 @dataclass
-class Psi:
-    psi: torch.Tensor
-    r: Pos
-    V: torch.Tensor
-
-    def rescale(self, eps=EPS):
-        psi_max = self.psi.detach().abs().max() + eps
-        psi_n = self.psi / psi_max
-
-        with torch.no_grad():
-            log_scale = (self.r.log_w + torch.log(psi_n**2 + eps)).max() 
-            w = torch.exp(self.r.log_w - log_scale)
-
-        self.psi = psi_n
-        self.w = w
+class LossSystem(Psi):
 
     def __post_init__(self, eps=EPS):
-        if self.r.log_w is not None:
-            self.rescale(eps)
+        super().__post_init__()
 
-            self.ms = mean(self.w * self.psi**2) + eps
-            self.rms = torch.sqrt(self.ms)
+        if self.r.log_w is None:
+            raise ValueError("Must specify Pos.log_w before calculating losses")
+        
+        self.rescale(eps)
 
-
-    @cached_property
-    def Hpsi(self):    
-        lap= self.r.DD(self.psi)
-        return H(self.psi, self.V, lap)
-
-    @cached_property
-    def psiHpsi(self):
-        minus_squared_grad = self.r.minus_squared_D(self.psi)
-        return H(self.psi**2, self.V, minus_squared_grad)
+        self.ms = mean(self.w * self.psi**2) + eps
+        self.rms = torch.sqrt(self.ms)
 
 #Loss functions:
 
@@ -80,6 +58,8 @@ class Psi:
             = d_theta(SUM w(Dpsi/psi)^2)
             = 2 SUM wDpsi/psi(dDpsi/psi-Dpsidpsi/psi^2)
             = ..."""
+        self.Hpsi 
+        # activate the .Hpsi cached property to prevent its first calculation being conducted within no_grad().
         with torch.no_grad():
             H_exp = mean(self.Hpsi * self.psi * self.w) / self.ms   
             # don't know why accuracy deteriorates when psi*Hpsi is replaced w/ psiHpsi

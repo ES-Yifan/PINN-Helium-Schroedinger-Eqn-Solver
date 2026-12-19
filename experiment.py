@@ -30,7 +30,7 @@ def quick_start(state_cfg: tuple[str|float|int, ...], **config_paras):
     Args:
         `state_cfg`: (tuple) (*element name* (str) or *Z* (float), *shell number* (str or int), *orbit* (`"s"` `"p"` `"d"`...), *multiplet* (`"^1"` or `"^3"`))
         `steps`: (int) *the number of epochs in the training process* 
-        `loss_function`: (Callable = `Psi.hybrid_loss`) can also be `Psi.rms_loss`, `.weighted_rms_loss`, `rayleigh_loss`, `dirichlet_loss`.
+        `loss_function`: (Callable = `LossSystem.hybrid_loss`) can also be `LossSystem.rms_loss`, `.weighted_rms_loss`, `rayleigh_loss`, `dirichlet_loss`.
         `ortho_punishment`: (float = 0.4) *how effective the orthogonal loss is*
         `core_prob`: (float = 0.5) (0--1) *the extend to which the sampling focuses on the core area*
         `batch_size`: (int = 1024) *size of samples*

@@ -1,5 +1,5 @@
 import torch
-from algebra_and_physics import Pos
+from algebra_and_physics import Pos, Psi
 
 torch.set_default_dtype(torch.float64)
 
@@ -53,7 +53,7 @@ def monte_carlo_energy(model, x_mc, chunk_size = 2048):
     """Evaluate Monte Carlo expectation value <E> in chunks with a relative node mask."""
     psi_list, Hpsi_list = [], []
     for chunk in torch.split(x_mc, chunk_size):
-        psi_system = model.system(Pos(chunk))
+        psi_system = Psi(model, model.V, Pos(chunk))
         psi_list.append(psi_system.psi.detach())
         Hpsi_list.append(psi_system.Hpsi.detach())
 

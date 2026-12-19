@@ -1,8 +1,12 @@
 import torch
 import torch.nn.functional as F
+from copy import copy
+from dataclasses import dataclass
+from functools import cached_property
+from collections.abc import Callable
 
 from reference_values import EPS
-from copy import copy
+
 
 torch.set_default_dtype(torch.float64)
 
@@ -39,15 +43,14 @@ class Pos:
     def D(self, psi, create_graph=True):
         return torch.autograd.grad(psi.sum(), self.x, create_graph=create_graph)[0]
 
-    def DD(self, psi, skip_lap = False, create_graph=True):
+    def DD(self, psi, create_graph=True):
         grad_psi = self.D(psi)
         lap_psi  = torch.zeros_like(psi)
 
-        if not skip_lap:
-            for k in range(6):
-                lap_psi = lap_psi + torch.autograd.grad(
-                    grad_psi[:, k].sum(), self.x, create_graph=create_graph, retain_graph=(create_graph or k < 5)
-                )[0][:, k]
+        for k in range(6):
+            lap_psi = lap_psi + torch.autograd.grad(
+                grad_psi[:, k].sum(), self.x, create_graph=create_graph, retain_graph=(create_graph or k < 5)
+            )[0][:, k]
 
         return lap_psi
 
@@ -56,7 +59,49 @@ class Pos:
         return -grad_psi.pow(2).sum(dim=-1)
 
 
-def energy_V(Z, r: Pos):
+
+@dataclass
+class Psi:
+    psi_at: Callable[[Pos], torch.Tensor]
+    V_at: Callable[[Pos], torch.Tensor]
+    r: Pos
+
+    def __post_init__(self):
+        self.psi = self.psi_at(self.r)
+
+    @cached_property
+    def V(self):
+        return self.V_at(self.r)    
+
+    @cached_property
+    def Hpsi(self):    
+        lap= self.r.DD(self.psi)
+        return H(self.psi, self.V, lap)
+
+    @cached_property
+    def psiHpsi(self):
+        minus_squared_grad = self.r.minus_squared_D(self.psi)
+        return H(self.psi**2, self.V, minus_squared_grad)
+
+
+    def rescale(self, eps=EPS):
+        """rescale psi to keep max(psi) to 1.0, and introduce .w property"""
+        psi_max = self.psi.detach().abs().max() + eps
+        psi_n = self.psi / psi_max
+
+        with torch.no_grad():
+            log_scale = (self.r.log_w + torch.log(psi_n**2 + eps)).max() 
+            w = torch.exp(self.r.log_w - log_scale)
+
+        self.psi = psi_n
+        self.w = w
+
+        #remove cache
+        self.__dict__.pop("Hpsi", None)
+        self.__dict__.pop("psiHpsi", None)
+
+
+def dual_electron_V(Z, r: Pos):
     return -Z / r(1) - Z / r(2) + 1.0 / r(12)
 
 
@@ -66,9 +111,9 @@ def H(psi, V, DD):
     return h
 
 
-def solid_R_L(L, pos):
+def solid_R_L(L, vec):
     """calculate the solid harmonic functions"""
-    x, y, z = pos[:, 0], pos[:, 1], pos[:, 2]
+    x, y, z = vec[:, 0], vec[:, 1], vec[:, 2]
     r2 = x**2 + y**2 + z**2
     match L:
         case 0: return torch.ones_like(z)

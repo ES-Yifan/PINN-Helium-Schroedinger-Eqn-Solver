@@ -2,6 +2,7 @@ import torch
 
 from sampling_and_pinn import HeliumPINN
 from algebra_and_physics import Pos
+from loss_functions import LossSystem
 from visualisation import print_log, state_name
 from reference_values import EPS
 
@@ -51,20 +52,21 @@ def train_pinn(cfg):
             loss = loss_function(psi_system, E)
             for prev_model in ortho_psi:
                 with torch.no_grad():
-                    psi0_system = prev_model.system(sample_r)
+                    psi0_system = LossSystem(prev_model, prev_model.V, sample_r)
                 loss = loss + (psi0_system * psi_system) * ortho_punishment
             return loss
         
     else:
         total_loss = lambda psi_system, E, sample_r: cfg.loss_function(psi_system, E)
+
+    #try: total_loss = torch.compile(total_loss); except: print("compiling not available")
     
     for step in range(cfg.steps+1):
         optimizer.zero_grad()
 
         sample_r = pinn_sample(cfg)
-    
-        psi_system = model.system(sample_r)
-        psi_system.Hpsi
+
+        psi_system = LossSystem(model, model.V, sample_r)
         
         loss = total_loss(psi_system, model.E, sample_r)
 

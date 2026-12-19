@@ -2,8 +2,7 @@ import torch
 import torch.nn as nn
 
 import torch.distributions as D
-from algebra_and_physics import Pos, decay_ansatz, symmetry_ansatz, energy_V
-from loss_functions import Psi
+from algebra_and_physics import Pos, decay_ansatz, symmetry_ansatz
 
 torch.set_default_dtype(torch.float64)
 
@@ -35,6 +34,7 @@ class HeliumPINN(nn.Module):
         self.symmetry = cfg.symmetry
         self.Z = cfg.Z
         self.L = cfg.L
+        self.potential = cfg.potential
 
         # Bounded Tanh MLP learns nuclear cusps, screening, and singlet/triplet correlation
         self.net = nn.Sequential(
@@ -56,8 +56,5 @@ class HeliumPINN(nn.Module):
         psi = symmetry_ansatz(ansatz_u, self.symmetry, self.L, r)
         return psi
 
-    def system(self, r: Pos):
-        """Obtain rescaled (psi, Hpsi, psiHpsi, w) in series. will not rescale if log_w == None."""
-        psi = self(r)
-
-        return Psi(psi, r, energy_V(self.Z, r))
+    def V(self, r: Pos):
+        return self.potential(self.Z, r)

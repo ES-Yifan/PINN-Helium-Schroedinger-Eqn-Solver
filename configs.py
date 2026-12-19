@@ -1,8 +1,9 @@
 import torch
 from dataclasses import dataclass
-from typing import Callable
+from collections.abc import Callable
 
-from loss_functions import Psi
+from algebra_and_physics import dual_electron_V, Pos
+from loss_functions import LossSystem
 from sampling_and_pinn import AdaptiveGamma
 from reference_values import NUCLEI, SHELLS, ORBITS, MULTIPLETS
 
@@ -27,10 +28,10 @@ class Config:
     # Training
     steps: int = 3500
     lr: float = 3e-3
-    loss_function: Callable = Psi.hybrid_loss
+    loss_function: Callable[[LossSystem, torch.nn.Parameter,], torch.Tensor] = LossSystem.hybrid_loss
     ortho_punishment: float = 0.4
     ortho_puni_adaptivity: bool = False
-    ortho_puni_adaptor: Callable = lambda cfg: 125/(52*cfg.principle_n-45*cfg.required_ortho-37)
+    ortho_puni_adaptor: Callable[["Config"], float] = lambda cfg: 125/(52*cfg.principle_n-45*cfg.required_ortho-37)
     
     # Sampling
     batch_size: int = 1024
@@ -39,6 +40,7 @@ class Config:
 
     # Physics
     state_cfg: tuple[str|float, ...] = ("H", "1", "s", "^1")
+    potential: Callable[[float, Pos], torch.Tensor] = dual_electron_V
     ortho_psi: tuple[torch.nn.Module, ...] = tuple()
 
     # Monte Carlo Sampling
